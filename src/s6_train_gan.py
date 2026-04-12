@@ -431,7 +431,7 @@ def main():
 
 def generate_from_eeg(G):
     """Generate images from actual EEG trials using the Phase 5 encoder."""
-    from s5_train_clip_alignment import EEGCLIPEncoder
+    from s5_train_clip_alignment import EEGCLIPEncoder, preprocess_eeg
 
     # Load encoder
     ckpt = torch.load(
@@ -443,35 +443,37 @@ def generate_from_eeg(G):
     encoder.eval()
     G.eval()
 
-    # Load sample EEG trials — extract only what we need to avoid OOM
-    # (full .pth is ~8 GB, too much after GAN training)
-    print("  Loading EEG trials for generation...")
-    data = torch.load(
-        "EEG-ImageNet/dataset/EEG-ImageNet_1.pth",
-        map_location="cpu", weights_only=False,
-    )
+    # Load sample EEG trials — match the subject the encoder was trained on
+    target_subject = ckpt.get("subject_id", 0)
+    print(f"  Loading EEG trials for subject {target_subject}...")
+    import glob as globmod
+    pth_files = sorted(globmod.glob("EEG-ImageNet/dataset/*.pth"))
     sample_trials = []
-    for i in range(20):
-        t = data["dataset"][i]
-        sample_trials.append({
-            "eeg_data": t["eeg_data"].clone(),
-            "subject": t["subject"],
-            "image": t["image"],
-            "label": t["label"],
-        })
-    del data
+    for pth_file in pth_files:
+        if len(sample_trials) >= 20:
+            break
+        data = torch.load(pth_file, map_location="cpu", weights_only=False)
+        for t in data["dataset"]:
+            if int(t["subject"]) == target_subject:
+                sample_trials.append({
+                    "eeg_data": t["eeg_data"].clone(),
+                    "subject": t["subject"],
+                    "image": t["image"],
+                    "label": t["label"],
+                })
+                if len(sample_trials) >= 20:
+                    break
+        del data
     import gc; gc.collect()
+    print(f"  Got {len(sample_trials)} trials for subject {target_subject}")
 
     eeg_dir = os.path.join(OUTPUT_DIR, "from_eeg")
     os.makedirs(eeg_dir, exist_ok=True)
 
     with torch.no_grad():
         for i, trial in enumerate(sample_trials):
-            eeg = trial["eeg_data"].float().unsqueeze(0)  # (1, 62, 501)
-            # Per-channel z-score (must match Phase 5 training preprocessing)
-            ch_mean = eeg.mean(dim=2, keepdim=True)
-            ch_std = eeg.std(dim=2, keepdim=True).clamp(min=1e-8)
-            eeg = ((eeg - ch_mean) / ch_std).to(DEVICE)
+            eeg_raw = trial["eeg_data"].numpy().astype(np.float32)  # (62, 501)
+            eeg = preprocess_eeg(eeg_raw).unsqueeze(0).to(DEVICE)  # (1, 62, 126)
             subj = torch.tensor([int(trial["subject"])], device=DEVICE)
             image_name = trial["image"]
             synset = trial["label"]

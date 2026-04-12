@@ -43,7 +43,7 @@ Raw EEG → ATM/1D Conv Encoder → CLIP Alignment (Cosine Similarity) → DiffA
 
 ## 🔁 Implementation Workflow
 
-### Phase 1 — Brain Emotion Engine (`s1_train_seed_classifier.py`)
+### Phase 1 — Brain Emotion Engine (`src/s1_train_seed_classifier.py`)
 
 Train a classifier to read 62-channel EEG and output an emotional state.
 
@@ -54,37 +54,37 @@ Train a classifier to read 62-channel EEG and output an emotional state.
 
 ---
 
-### Phase 2 — Affective Labeling of Generative Data (`s2_label_eeg_imagenet.py`)
+### Phase 2 — Affective Labeling of Generative Data (`src/s2_label_eeg_imagenet.py`)
 
 Assign a "Brain Emotion" label to every trial in the generative dataset.
 
 - Process EEG-ImageNet `.pth` files → compute DE features → run through Phase 1 classifier
 - **Input:** `EEG-ImageNet/dataset/`, `eeg_emotion_classifier_62ch.pt`
-- **Output:** `eeg_imagenet_emotions.json` *(trial ID → Emotion Class)*
+- **Output:** `data/eeg_imagenet_emotions.json` *(trial ID → Emotion Class)*
 
 ---
 
-### Phase 3 — Stimulus Emotion Classification (`s3_label_images_clip.py`)
+### Phase 3 — Stimulus Emotion Classification (`src/s3_label_images_clip.py`)
 
 Determine the inherent emotional tone of the physical stimulus images via **zero-shot CLIP**.
 
 - Use `clip-vit-base-patch32` with text prompts (e.g., *"A photo representing a negative/sad concept"*)
 - **Input:** `EEG-ImageNet/images/`
-- **Output:** `image_stimulus_labels.json`
+- **Output:** `data/image_stimulus_labels.json`
 
 ---
 
-### Phase 4 — Baseline Alignment Analysis (`s4_calculate_baseline.py`)
+### Phase 4 — Baseline Alignment Analysis (`src/s4_calculate_baseline.py`)
 
 Calculate how often the subject's brain emotion matches the image's inherent emotion.
 
-- Compare `eeg_imagenet_emotions.json` vs `image_stimulus_labels.json`
+- Compare `data/eeg_imagenet_emotions.json` vs `data/image_stimulus_labels.json`
 - Generate a **confusion matrix** and an **overall accuracy score**
 - 🎯 **Goal:** Establish the human physiological baseline (e.g., *"Humans align with image emotion 65% of the time"*) — the benchmark the generative AI must meet or exceed
 
 ---
 
-### Phase 5 — EEG-to-CLIP Alignment (`s5_train_clip_alignment.py`)
+### Phase 5 — EEG-to-CLIP Alignment (`src/s5_train_clip_alignment.py`)
 
 Teach the EEG encoder to speak the semantic language of images.
 
@@ -97,7 +97,7 @@ Teach the EEG encoder to speak the semantic language of images.
 
 ---
 
-### Phase 6 — DiffAug-GAN Generation (`s6_train_gan.py`)
+### Phase 6 — DiffAug-GAN Generation (`src/s6_train_gan.py`)
 
 Reconstruct the image from the aligned brainwave embedding.
 
@@ -110,7 +110,7 @@ Reconstruct the image from the aligned brainwave embedding.
 
 ---
 
-### Phase 7 — Final Affective Evaluation (`s7_evaluate_emotion_alignment.py`)
+### Phase 7 — Final Affective Evaluation (`src/s7_generate_sd.py`)
 
 Mathematically prove the generated image retains the emotional weight of the original brain signal.
 
@@ -126,25 +126,40 @@ Mathematically prove the generated image retains the emotional weight of the ori
 
 ```
 .
-├── checkpoints/
-│   ├── eeg_emotion_classifier_62ch.pt
-│   ├── eeg_clip_encoder.pt
-│   └── diffaug_gan.pt
-├── generated_images/
-├── seed_iv/
-│   └── processed_de/
-├── EEG-ImageNet/
-│   ├── dataset/
-│   └── images/
-├── eeg_imagenet_emotions.json
-├── image_stimulus_labels.json
-├── s1_train_seed_classifier.py
-├── s2_label_eeg_imagenet.py
-├── s3_label_images_clip.py
-├── s4_calculate_baseline.py
-├── s5_train_clip_alignment.py
-├── s6_train_gan.py
-└── s7_evaluate_emotion_alignment.py
+├── README.md
+├── .gitignore
+├── src/                          # Pipeline scripts (run from project root)
+│   ├── s1_train_seed_classifier.py
+│   ├── s2_label_eeg_imagenet.py
+│   ├── s3_label_images_clip.py
+│   ├── s4_calculate_baseline.py
+│   ├── s5_train_clip_alignment.py
+│   ├── s6_train_gan.py
+│   ├── s7_generate_sd.py         # + s7a–s7e variants
+│   ├── s8_emotion_alignment_eval.py
+│   ├── s9_eval_retrieval.py
+│   └── s10_multi_subject_eval.py
+├── docs/                         # Documentation and stage notes
+│   ├── CHECKLIST.md
+│   ├── DOCUMENTATION.md
+│   └── ...
+├── data/                         # Generated JSON result files (gitignored)
+│   ├── eeg_imagenet_emotions.json
+│   ├── image_stimulus_labels.json
+│   └── ...
+├── references/                   # Research papers (gitignored)
+├── checkpoints/                  # Model weights (gitignored)
+├── logs/                         # Training logs (gitignored)
+├── outputs/                      # Generated images & figures (gitignored)
+├── paper_drafts/                 # Draft paper text
+└── paper_figures/                # Publication-ready figures
+```
+
+**Run scripts from the project root:**
+```bash
+python src/s1_train_seed_classifier.py
+python src/s2_label_eeg_imagenet.py
+# ... etc.
 ```
 
 ---

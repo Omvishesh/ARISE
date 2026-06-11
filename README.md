@@ -1,4 +1,4 @@
-# 🧠 Affective EEG-to-Image Reconstruction
+# 🧠 ARISE: Affective Reconstruction of Images from Scalp EEG
 
 > A closed-loop affective Brain-Computer Interface (aBCI) that decodes 62-channel EEG signals to reconstruct the visual stimulus a subject was viewing — while mathematically preserving emotional semantic alignment across brain signal, original stimulus, and AI-generated image.
 

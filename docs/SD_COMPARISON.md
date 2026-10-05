@@ -18,7 +18,7 @@
 - **Class accuracy:** N/A (no class discretization)
 - **Visual quality:** Random — faces, houses, owls, cars unrelated to stimuli
 - **Semantic match to true class:** Very poor
-- **Why it failed:** EEG encoder only achieves 0.087 cosine sim with real CLIP embeddings. Even with good 512→1024 projection, the EEG embeddings are too far from the real CLIP image embedding distribution that IP-Adapter was trained on. IP-Adapter needs embeddings that look like actual CLIP image features, not noisy approximations.
+- **Why it failed:** EEG encoder only achieves 0.087 cosine sim (held-out generalization) with real CLIP embeddings. Even with good 512→1024 projection, the EEG embeddings are too far from the real CLIP image embedding distribution that IP-Adapter was trained on. IP-Adapter needs embeddings that look like actual CLIP image features, not noisy approximations.
 
 ---
 

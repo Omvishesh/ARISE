@@ -4,7 +4,7 @@ Phase 5e — Embedding Refinement Network for EEG-to-CLIP Denoising
 Instead of full DDPM (start from pure noise → fails with weak conditioning),
 this uses a refinement approach inspired by SDEdit:
 
-  1. Start from the EEG encoder embedding (already ~0.18 cosine sim)
+  1. Start from the EEG encoder embedding (already ~0.142 cosine sim, refinement-net baseline, all trials)
   2. Add a small amount of noise (controlled by noise_level)
   3. Train the network to predict the CLEAN CLIP embedding directly (not noise)
   4. At inference: blend original EEG embedding with refined prediction

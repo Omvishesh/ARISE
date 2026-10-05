@@ -6,7 +6,7 @@ Updated after multi-subject evaluation (2026-04-11).
 
 ## Completed
 
-- [x] **Embedding Refinement Network** — CosSim 0.18 → 0.69 (+289%)
+- [x] **Embedding Refinement Network** — CosSim (Sub8, refinement-net, all trials) 0.179 → 0.695 (+289%)
 - [x] **V2a Refined Prompt generation** — Emotion Acc 47.5%, CLIP Top-1 10.0%
 - [x] **V2b IP-Adapter generation** — Emotion Acc 52.5% (best), CLIP Top-1 2.5%
 - [x] **CLIP visual class accuracy eval** (s8c) — compared all approaches
@@ -21,12 +21,12 @@ Updated after multi-subject evaluation (2026-04-11).
 - Competitive with ATM paper (26.1% Top-1 on THINGS-EEG2, different dataset)
 
 ### ~~2. Train Refinement Net for All 16 Subjects~~ DONE
-- **Result:** All 16 subjects trained. Mean CosSim 0.1424 → 0.6746 (+374%)
+- **Result:** All 16 subjects trained. Mean CosSim (refinement-net, all trials) 0.1424 → 0.6734 (+373%)
 - Every subject converges to ~0.64-0.70 regardless of baseline strength
 - Checkpoints: `checkpoints/diffusion_prior_sub{0-15}.pt`
 
 ### ~~3. Run s9 with Refined Embeddings~~ DONE
-- **Result:** Refined embeddings hurt retrieval (Top-1: 41.0% → 19.1%) despite higher cosine sim (0.14 → 0.68)
+- **Result:** Refined embeddings hurt retrieval (Top-1: 41.0% → 19.1%) despite higher cosine sim (refinement-net, all trials) (0.142 → 0.673)
 - **Cause:** Mode collapse — refinement maps all embeddings to a narrow region, losing discriminative power
 - **Conclusion:** Use original encoder for retrieval, refined for generation/emotion. This is a useful ablation for the paper.
 
@@ -87,11 +87,13 @@ Updated after multi-subject evaluation (2026-04-11).
 | 2026-04-06 | Tried aggressive augmentation + high lambda (v5) | Hurt performance (Sub8: 10.57%) |
 | 2026-04-07 | Reviewed 3 papers (IJCAI DWT, Arxiv semantic, JMIR NECOMIMI) | Identified refinement + IP-Adapter as key improvements |
 | 2026-04-08 | Full DDPM diffusion prior (from pure noise) | Failed catastrophically (-95% CosSim) |
-| 2026-04-08 | Embedding Refinement Network (residual correction) | **+289% CosSim (0.18→0.69)** |
+| 2026-04-08 | Embedding Refinement Network (residual correction) | **+289% CosSim, Sub8 (refinement-net, all trials) (0.179→0.695)** |
 | 2026-04-09 | V2a: Refined prompt generation | **Emotion 47.5%, CLIP Top-1 10.0%** |
 | 2026-04-09 | V2b: IP-Adapter + refinement | **Emotion 52.5% (best), CLIP Top-1 2.5%** |
 | 2026-04-09 | Decided to use original encoder (not v4) for V2 | v4 had worse emotion alignment despite better Top-5 |
 | 2026-04-09 | Report both V2a and V2b in paper | V2a best for class, V2b best for emotion |
-| 2026-04-11 | Trained refinement for all 16 subjects | Mean CosSim 0.14→0.67 (+374%), consistent across all subjects |
+| 2026-04-11 | Trained refinement for all 16 subjects | Mean CosSim (refinement-net, all trials) 0.142→0.673 (+373%), consistent across all subjects |
 | 2026-04-11 | Tested refined embeddings for retrieval | Hurts retrieval (41%→19% T1) — mode collapse. Use original for retrieval. |
 | 2026-04-11 | Multi-subject generation + eval (all 16 subjects) | Emotion 35.9%±7.3%, Encoder T1 7.8%±5.2%, CLIP Class 8.3%±4.8% |
+| 2026-10-05 | Tried replacing Phase 1 classifier with fine-tuned CBraMod (pretrained EEG foundation model) to address SEED-IV→EEG-ImageNet domain shift | **Negative.** Linear probe (frozen backbone) 48.4%±6.3% LOSO, full fine-tune (1 fold) 47.3% — both well below the 68.06%±7.03% baseline. Kept Phase 1 CNN. See `docs/s1b_cbramod_classifier_experiment.md` |
+| 2026-10-05 | Ran V2b (IP-Adapter) emotion-alignment eval across all 16 subjects (previously only Sub8/40 trials) | **Negative — important.** 35.16%±9.58%, statistically indistinguishable from V2a's 35.94%±7.28% and below the 42.0% baseline. IP-Adapter's single-subject advantage (52.5%) does not generalize cross-subject. See `docs/CHECKLIST_V2.md` Phase 10b |

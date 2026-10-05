@@ -95,7 +95,7 @@ This is the core encoder. We teach an AI to "understand" what image a person was
 
 **Output:**
 - Trained encoder: `checkpoints/eeg_clip_encoder_sub{0-15}.pt`
-- Performance (Sub8): **16% Top-1 accuracy**, cosine similarity = 0.087
+- Performance (Sub8): **16% Top-1 accuracy**, cosine similarity (held-out generalization) = 0.087
 
 **Architecture:**
 ```
@@ -104,7 +104,7 @@ Brain Signal (62 channels x 501 samples)
     -> Subject-wise Linear
     -> EEGNetv4 (depthwise separable convolutions)
     -> ResidualProjection
-    -> Image Understanding (512-dim vector, cos=0.087 with true CLIP)
+    -> Image Understanding (512-dim vector, cos (held-out generalization)=0.087 with true CLIP)
 ```
 
 ---
@@ -126,7 +126,7 @@ Adds an auxiliary loss that also tries to predict the correct image class (out o
 
 **What it does:** Cleans up the noisy encoder output to be much closer to real CLIP embeddings.
 
-The encoder output is noisy — only 0.14 cosine similarity with the real CLIP embedding. This refinement network learns to correct it, boosting similarity to 0.67. Think of it like a denoiser that fixes the encoder's mistakes.
+The encoder output is noisy — only 0.142 cosine similarity (refinement-net baseline, all trials) with the real CLIP embedding. This refinement network learns to correct it, boosting similarity to 0.673. Think of it like a denoiser that fixes the encoder's mistakes.
 
 **Input:**
 - Encoder embeddings from Phase 5
@@ -134,7 +134,7 @@ The encoder output is noisy — only 0.14 cosine similarity with the real CLIP e
 
 **Output:**
 - Refinement networks: `checkpoints/diffusion_prior_sub{0-15}.pt`
-- Performance: **CosSim 0.142 -> 0.675 (+374%)** across all 16 subjects
+- Performance: **CosSim (refinement-net, all trials) 0.142 -> 0.673 (+373%)** across all 16 subjects
 
 **Architecture:**
 ```
@@ -143,7 +143,7 @@ Encoder embedding (512D) + noise level (64D)
     -> 6 Residual Blocks (1024-dim, LayerNorm, GELU)
     -> Output projection (1024 -> 512)
     -> Learnable skip connection: alpha * refined + (1-alpha) * original
-    -> Refined embedding (512D, cos=0.67 with true CLIP)
+    -> Refined embedding (512D, cos=0.673 with true CLIP)
 ```
 
 **Key design decisions:**
@@ -159,7 +159,7 @@ FAILED: Full DDPM Diffusion Prior (pure noise -> CLIP)
   Reason: Only ~3500 training pairs + weak conditioning = can't reconstruct from noise
 
 WORKED: Residual Refinement (encoder output -> corrected output)
-  CosSim went from 0.14 -> 0.67 (+374%)
+  CosSim went from 0.142 -> 0.673 (refinement-net, all trials) (+373%)
   Reason: Good starting point + learnable skip connection prevents degradation
 ```
 
@@ -198,7 +198,7 @@ A GAN has a Generator (creates fake images) and Discriminator (detects fakes). T
 
 **What it does:** Feeding continuous embeddings directly to SD via IP-Adapter, bypassing text prompts.
 
-**Why it failed:** The raw encoder embeddings (cos=0.14) are too noisy. IP-Adapter expects clean CLIP embeddings — our noisy ones produced random hallucinations.
+**Why it failed:** The raw encoder embeddings (cos=0.179, Sub8, refinement-net baseline, all trials) are too noisy. IP-Adapter expects clean CLIP embeddings — our noisy ones produced random hallucinations.
 
 **Legacy output:** The projection MLP (512->1024) trained here is reused in V2b after refinement fixes the noise problem.
 
@@ -227,8 +227,8 @@ A GAN has a Generator (creates fake images) and Discriminator (detects fakes). T
 
 **Pipeline:**
 ```
-Brain signal -> Original encoder (cos=0.14)
-             -> Refinement net (cos=0.67)
+Brain signal -> Original encoder (cos=0.179, Sub8, refinement-net baseline, all trials)
+             -> Refinement net (cos=0.695, Sub8, refinement-net, all trials)
              -> Much better class predictions
              -> Weighted text prompt
              -> Stable Diffusion v1.5
@@ -367,9 +367,9 @@ For each generated image: CLIP classifies its emotion -> compare with brain emot
 | 2 | s2_label_eeg_imagenet.py | Label EEG with emotion | 63,850 trials labeled |
 | 3 | s3_label_images_clip.py | Label images with emotion | 3,504 images labeled |
 | 4 | s4_calculate_baseline.py | Human baseline | **42.0% baseline** |
-| 5 | s5_train_clip_alignment.py | EEG-to-CLIP encoder | 16% Top-1, cos=0.087 |
+| 5 | s5_train_clip_alignment.py | EEG-to-CLIP encoder | 16% Top-1, cos (held-out)=0.087 |
 | 5d | s5d_train_atm_with_classification.py | Encoder + classification (exp.) | 16.86% Top-1, but hurts emotion |
-| 5e | s5e_train_diffusion_prior.py | **Embedding refinement** | **cos: 0.14->0.67 (+374%)** |
+| 5e | s5e_train_diffusion_prior.py | **Embedding refinement** | **cos (refinement-net, all trials): 0.142->0.673 (+373%)** |
 | 6 | s6_train_gan.py | DiffAug-GAN | 128x128 image generation |
 | 6b | s6b_finetune_gan_eeg.py | GAN fine-tuning | EEG-conditioned generation |
 | 7 | s7_generate_sd.py | V1 baseline generation | 40.0% emotion |
@@ -389,7 +389,7 @@ For each generated image: CLIP classifies its emotion -> compare with brain emot
 ## Key Insights
 
 ### What Worked:
-- **Embedding refinement** — Simple residual correction (+374% cosine sim) dramatically improves everything downstream
+- **Embedding refinement** — Simple residual correction (+373% cosine sim, refinement-net, all trials) dramatically improves everything downstream
 - **IP-Adapter with refinement** — Once embeddings are clean enough, direct embedding conditioning captures emotion better than text prompts
 - **Weighted multi-class prompts** — Blending top-K classes preserves more information than picking one
 - **Per-subject training** — EEG is extremely subject-specific; mixing subjects hurts

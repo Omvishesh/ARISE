@@ -4,8 +4,8 @@ Approach 2 + Refinement — Weighted Multi-Class Prompts with Refined Embeddings
 Same as s7b_approach2_weighted.py but uses:
   Original encoder → Refinement net (s5e) → SD generation
 
-The refinement net improves cosine similarity from ~0.18 to ~0.69,
-which should produce much better class predictions and prompts.
+The refinement net improves cosine similarity (Sub8, refinement-net, all trials)
+from ~0.179 to ~0.695, which should produce much better class predictions and prompts.
 
 Input:  checkpoints/eeg_clip_encoder_sub8.pt (original encoder)
         checkpoints/diffusion_prior_sub8.pt (refinement net)

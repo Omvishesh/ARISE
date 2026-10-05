@@ -7,7 +7,7 @@ type: reference
 # s7e_approach4_ipadapter_refined.py — V2b IP-Adapter Refined
 
 ## Purpose
-Feeds refined CLIP embeddings directly into SD via IP-Adapter, bypassing text prompts entirely. With refinement boosting cosine similarity to 0.69, IP-Adapter finally receives a strong enough signal to produce meaningful images (unlike the failed V1 attempt in s7a).
+Feeds refined CLIP embeddings directly into SD via IP-Adapter, bypassing text prompts entirely. With refinement boosting cosine similarity (Sub8, refinement-net, all trials) to 0.695, IP-Adapter finally receives a strong enough signal to produce meaningful images (unlike the failed V1 attempt in s7a).
 
 ## Where it fits in the pipeline
 - **Phase 7 approach V2b** — depends on Phase 5 (encoder), Phase 5e (refinement), Phase 7a (projection MLP)
@@ -17,8 +17,8 @@ Feeds refined CLIP embeddings directly into SD via IP-Adapter, bypassing text pr
 ## Pipeline
 
 ```
-EEG → original encoder → 512D (cos~0.18)
-  → refinement net → 512D (cos~0.69)
+EEG → original encoder → 512D (cos~0.179, refinement-net baseline, all trials)
+  → refinement net → 512D (cos~0.695, refinement-net, all trials)
   → Projection MLP → 1024D (ViT-H/14 space)
   → IP-Adapter (scale=0.8) → SD v1.5 → 512x512 image
 ```
@@ -37,7 +37,7 @@ EEG → original encoder → 512D (cos~0.18)
 ## Key Design Decisions
 
 **Why did IP-Adapter succeed here but fail in s7a?**
-Raw encoder embeddings (cos=0.18) are barely above noise — IP-Adapter amplifies the noise into incoherent images. Refined embeddings (cos=0.69) carry strong semantic signal, giving IP-Adapter meaningful content to condition on.
+Raw encoder embeddings (cos=0.179, refinement-net baseline, all trials) are barely above noise — IP-Adapter amplifies the noise into incoherent images. Refined embeddings (cos=0.695, refinement-net, all trials) carry strong semantic signal, giving IP-Adapter meaningful content to condition on.
 
 **IP-Adapter scale=0.8:**
 Controls how strongly the embedding conditions SD. 1.0 = full control (can look distorted), 0.0 = text-only. 0.8 gives strong embedding guidance while allowing SD to fill in natural details.

@@ -7,7 +7,7 @@ type: reference
 # s7d_approach2_refined.py — V2a Refined Weighted Prompts
 
 ## Purpose
-Combines the weighted prompt approach (s7b) with the embedding refinement network (s5e). The refinement net boosts cosine similarity from ~0.18 to ~0.69, producing much more accurate class predictions and therefore better prompts.
+Combines the weighted prompt approach (s7b) with the embedding refinement network (s5e). The refinement net boosts cosine similarity (Sub8, refinement-net, all trials) from ~0.179 to ~0.695, producing much more accurate class predictions and therefore better prompts.
 
 ## Where it fits in the pipeline
 - **Phase 7 approach V2a** — depends on Phase 5 (encoder) + Phase 5e (refinement)
@@ -18,8 +18,8 @@ Combines the weighted prompt approach (s7b) with the embedding refinement networ
 ## Pipeline
 
 ```
-EEG → original encoder → 512D (cos~0.18)
-  → refinement net → 512D (cos~0.69)
+EEG → original encoder → 512D (cos~0.179, refinement-net baseline, all trials)
+  → refinement net → 512D (cos~0.695, refinement-net, all trials)
   → cosine sim with 80 centroids → top-5 classes + weights
   → weighted SD prompt → Compel → SD v1.5 → 512x512 image
 ```

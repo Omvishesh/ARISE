@@ -21,8 +21,8 @@ Trains per-subject EEG encoders that map raw EEG signals into CLIP's 512D embedd
 ## Output
 - `checkpoints/eeg_clip_encoder_sub{0-15}.pt` — 16 per-subject encoder checkpoints
 - `checkpoints/eeg_clip_encoder.pt` — copy of best subject's checkpoint
-- Best subject (S8): cos=0.087, cT1=16.0%, cT5=35.4%
-- Mean (16 subjects): cos=0.045, cT1=6.95%, cT5=19.3%
+- Best subject (S8): cos (held-out generalization)=0.087, cT1=16.0%, cT5=35.4%
+- Mean (16 subjects): cos (held-out generalization)=0.045, cT1=6.95%, cT5=19.3%
 
 ## Architecture — ATM (Aligned Thinking Model)
 

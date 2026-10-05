@@ -24,8 +24,8 @@
 - [x] **Phase 5** — Train EEG-to-CLIP encoder (per-subject, faithful ATM architecture)
   - Architecture: EEGAttention(nhead=1) → subject_wise_linear → EEGNetv4 → ResidualProjection
   - Per-subject training (16 separate models, 40 epochs each, batch=512, lr=3e-4)
-  - Best subject (#8): **Top-1=16.00%, Top-5=35.43%, CosSim=0.087, iT1=4.57%, iT5=13.71%**
-  - Mean across 16 subjects: Top-1=6.95%, Top-5=19.31%, CosSim=0.045
+  - Best subject (#8): **Top-1=16.00%, Top-5=35.43%, CosSim (held-out)=0.087, iT1=4.57%, iT5=13.71%**
+  - Mean across 16 subjects: Top-1=6.95%, Top-5=19.31%, CosSim (held-out)=0.045
   - Checkpoints: `checkpoints/eeg_clip_encoder_sub{0-15}.pt`, best → `eeg_clip_encoder.pt`
 - [x] **Phase 6** — Train DiffAug-GAN → `checkpoints/diffaug_gan.pt`
   - 300 epochs on 3,504 images, D_loss ~1.49, G_loss ~1.63

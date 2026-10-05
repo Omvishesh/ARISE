@@ -5,12 +5,12 @@ Bypasses text prompts entirely by feeding refined CLIP embeddings
 directly into SD via IP-Adapter.
 
 Pipeline:
-  EEG → original encoder → 512D → refinement net → 512D (cos=0.69)
+  EEG → original encoder → 512D → refinement net → 512D (cos=0.695, Sub8, refinement-net, all trials)
   → project to ViT-H/14 1024D → IP-Adapter → SD v1.5
 
 The previous IP-Adapter attempt (s7a) failed because raw encoder
-embeddings (cos=0.18) were too noisy. With refinement net boosting
-cosine sim to 0.69, IP-Adapter should produce meaningful images.
+embeddings (cos=0.179, Sub8, refinement-net baseline, all trials) were too noisy. With refinement net boosting
+cosine sim to 0.695, IP-Adapter should produce meaningful images.
 
 Uses cached paired embeddings and projection MLP from s7a.
 

@@ -18,10 +18,10 @@ emotional content of the original perception. The core research question:
 
 ```
 V1 (Original):
-  EEG → ATM Encoder → 512D (cos=0.14) → nearest class → text prompt → SD v1.5
+  EEG → ATM Encoder → 512D (cos=0.142, refinement-net baseline, all trials) → nearest class → text prompt → SD v1.5
 
 V2a (Refined Prompts — best class accuracy):
-  EEG → ATM Encoder → 512D → Refinement Net → 512D (cos=0.67) → weighted prompt → SD v1.5
+  EEG → ATM Encoder → 512D → Refinement Net → 512D (cos=0.673, refinement-net, all trials) → weighted prompt → SD v1.5
 
 V2b (IP-Adapter — best emotion alignment):
   EEG → ATM Encoder → 512D → Refinement Net → 512D → project to 1024D → IP-Adapter → SD v1.5
@@ -65,14 +65,14 @@ V2b (IP-Adapter — best emotion alignment):
          │           ┌──────────────────┐     ┌─────────────┐
          └──────────>│  EEG-to-CLIP     │────>│  Encoder    │
                      │  Encoder (ATM)   │     │  (16 models)│
-                     │  (Phase 5)       │     │  cos=0.14   │
+                     │  (Phase 5)       │     │  cos=0.142  │
                      └──────────────────┘     └──────┬──────┘
                                                      │
                                                      v
                      ┌──────────────────┐     ┌─────────────┐
                      │  Embedding       │────>│  Refinement │
                      │  Refinement Net  │     │  (16 models)│
-                     │  (Phase 5e) NEW  │     │  cos=0.67   │
+                     │  (Phase 5e) NEW  │     │  cos=0.673  │
                      └──────────────────┘     └─────────────┘
 
 
@@ -82,7 +82,7 @@ V2b (IP-Adapter — best emotion alignment):
   ┌─────────────┐     ┌──────────────┐     ┌────────────────┐
   │  New EEG    │────>│  ATM Encoder │────>│  Refinement    │
   │  Signal     │     │  (Phase 5)   │     │  Net (5e)      │
-  │  (62, 501)  │     │  cos=0.14    │     │  cos=0.67      │
+  │  (62, 501)  │     │  cos=0.142   │     │  cos=0.673     │
   └─────────────┘     └──────────────┘     └───────┬────────┘
                                                    │
                                                    v
@@ -161,6 +161,10 @@ Trains a CNN on SEED-IV to classify EEG into 3 emotions.
   Output: checkpoints/eeg_emotion_classifier_62ch.pt
 ```
 
+Tried replacing this with a fine-tuned CBraMod (pretrained EEG foundation model) to address the
+SEED-IV→EEG-ImageNet domain shift noted below — negative result (~48% LOSO vs. 68%), see
+`docs/s1b_cbramod_classifier_experiment.md`. This classifier remains unchanged.
+
 ### Phase 2 — Brain Emotion Labeling
 
 Applies Phase 1 classifier to all 63,850 EEG-ImageNet trials.
@@ -207,7 +211,7 @@ Maps brain signals to CLIP embedding space using contrastive learning.
     → ResidualProjection → (512,)
 
   Training: Per-subject, InfoNCE loss, batch=512, lr=3e-4, 40 epochs
-  Result (Sub8): Top-1=16.0%, Top-5=35.4%, CosSim=0.087
+  Result (Sub8): Top-1=16.0%, Top-5=35.4%, CosSim (held-out generalization)=0.087
   Checkpoints: checkpoints/eeg_clip_encoder_sub{0-15}.pt
 ```
 
@@ -229,7 +233,7 @@ Refines the encoder's noisy output toward the true CLIP embedding.
     Loss: 1.0*MSE + 0.5*CosineDistance + 0.3*InfoNCE
     300 max epochs, batch=256, lr=1e-4, patience=40
 
-  Result (16 subjects): CosSim 0.142 +/- 0.027 → 0.675 +/- 0.015 (+374%)
+  Result (16 subjects): CosSim (refinement-net, all trials) 0.142 +/- 0.029 → 0.673 +/- 0.012 (+373%)
   Inference: Single forward pass (no iterative sampling)
   Checkpoints: checkpoints/diffusion_prior_sub{0-15}.pt
 ```
@@ -355,7 +359,7 @@ Generates and evaluates images for all 16 subjects.
 |--------|-------|
 | Emotion Accuracy | 35.9% +/- 7.3% |
 | Retrieval Top-1 (200-way) | 41.0% +/- 11.2% |
-| Refinement CosSim | 0.142 → 0.675 (+374%) |
+| Refinement CosSim (all trials) | 0.142 → 0.673 (+373%) |
 | CLIP Class Accuracy | 8.3% +/- 4.8% |
 
 ---

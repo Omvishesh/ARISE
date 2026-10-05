@@ -7,7 +7,7 @@ type: reference
 # s5e_train_diffusion_prior.py — Embedding Refinement Network
 
 ## Purpose
-Trains a residual correction network that refines noisy EEG encoder embeddings toward clean CLIP image embeddings. This is the key innovation of the V2 pipeline — it boosts cosine similarity from ~0.14 to ~0.67 (+374%), enabling much better downstream generation.
+Trains a residual correction network that refines noisy EEG encoder embeddings toward clean CLIP image embeddings. This is the key innovation of the V2 pipeline — it boosts cosine similarity (refinement-net, all trials) from ~0.142 to ~0.673 (+373%), enabling much better downstream generation.
 
 ## Where it fits in the pipeline
 - **Phase 5e** — depends on Phase 5 (frozen encoder checkpoints)
@@ -22,7 +22,7 @@ Trains a residual correction network that refines noisy EEG encoder embeddings t
 ## Output
 - `checkpoints/diffusion_prior_sub{0-15}.pt` — 16 per-subject refinement networks
 - `diffusion_prior_results.json` — baseline vs refined cosine similarity per subject
-- Mean improvement: 0.14 → 0.67 cosine similarity (+374%)
+- Mean improvement (refinement-net, all trials): 0.142 → 0.673 cosine similarity (+373%)
 
 ## Architecture
 
@@ -40,7 +40,7 @@ EEG encoder embedding (512D, cos~0.14 with target)
     output = sigmoid(α) * normalize(refined) + (1-α) * normalize(input)
   → L2-normalize
   ↓
-  Refined embedding (512D, cos~0.67 with target)
+  Refined embedding (512D, cos~0.673 with target)
 ```
 
 ## Training Strategy

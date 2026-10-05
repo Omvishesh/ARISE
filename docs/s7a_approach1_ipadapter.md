@@ -12,7 +12,7 @@ Bypasses the text-prompt bottleneck by feeding CLIP embeddings directly into Sta
 ## Where it fits in the pipeline
 - **Phase 7 approach 1** — depends on Phase 5 (encoder) + IP-Adapter
 - Evaluated in **Phase 8** (emotion alignment)
-- Results: poor — raw encoder embeddings (cos=0.18) too noisy for IP-Adapter
+- Results: poor — raw encoder embeddings (cos=0.179, Sub8, refinement-net baseline, all trials) too noisy for IP-Adapter
 
 ## Pipeline
 
@@ -34,7 +34,7 @@ IP-Adapter for SD v1.5 expects ViT-H/14 (1024D) embeddings, but our encoder prod
 ## Key Design Decisions
 
 **Why did this approach fail?**
-IP-Adapter amplifies embedding quality. With raw encoder cosine similarity of only 0.18, the projected embedding is dominated by noise. The generated images look like generic "abstract" scenes, not the intended class. This motivated the refinement network (s5e) and approach 4 (s7e).
+IP-Adapter amplifies embedding quality. With raw encoder cosine similarity (Sub8, refinement-net baseline, all trials) of only 0.179, the projected embedding is dominated by noise. The generated images look like generic "abstract" scenes, not the intended class. This motivated the refinement network (s5e) and approach 4 (s7e).
 
 **Cached paired embeddings:**
 Computing ViT-H/14 embeddings for all images is expensive (~2GB model). Results are cached at `checkpoints/paired_clip_embeddings.pt` for reuse.

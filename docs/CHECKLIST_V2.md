@@ -4,20 +4,20 @@
 
 This checklist documents the **improved pipeline** (V2) built on top of the original pipeline.
 The key addition is an **Embedding Refinement Network** that dramatically improves
-the EEG encoder's CLIP alignment (cosine similarity: 0.18 → 0.69), enabling better
+the EEG encoder's CLIP alignment (cosine similarity, Sub8, refinement-net baseline → refined, all trials: 0.179 → 0.695), enabling better
 image generation without changing the core encoder.
 
 ### V1 vs V2 Pipeline
 
 ```
 V1 (Original):
-  EEG → ATM Encoder → 512D (cos=0.18) → nearest class → text prompt → SD v1.5
+  EEG → ATM Encoder → 512D (cos=0.179, Sub8, refinement-net baseline, all trials) → nearest class → text prompt → SD v1.5
 
 V2a (Refined Prompts — best class accuracy):
-  EEG → ATM Encoder → 512D → Refinement Net → 512D (cos=0.69) → nearest class → text prompt → SD v1.5
+  EEG → ATM Encoder → 512D → Refinement Net → 512D (cos=0.695, Sub8, refinement-net, all trials) → nearest class → text prompt → SD v1.5
 
 V2b (IP-Adapter — best emotion alignment):
-  EEG → ATM Encoder → 512D → Refinement Net → 512D (cos=0.69) → project to 1024D → IP-Adapter → SD v1.5
+  EEG → ATM Encoder → 512D → Refinement Net → 512D (cos=0.695, Sub8, refinement-net, all trials) → project to 1024D → IP-Adapter → SD v1.5
 ```
 
 ---
@@ -28,9 +28,9 @@ V2b (IP-Adapter — best emotion alignment):
 
 | Script | Approach | Result | Status |
 |---|---|---|---|
-| `s5_train_clip_alignment.py` | Original ATM encoder (per-subject, InfoNCE) | Sub8 cT1=16.0%, CosSim=0.087 | **Kept — used in V2** |
+| `s5_train_clip_alignment.py` | Original ATM encoder (per-subject, InfoNCE) | Sub8 cT1=16.0%, CosSim (held-out generalization)=0.087 | **Kept — used in V2** |
 | `s5d_train_atm_with_classification.py` | ATM + classification aux loss (InfoNCE + 0.5*CE) | Sub8 cT1=16.86%, CosSim=0.054 | Kept — v4 checkpoints exist but not used |
-| `s5e_train_diffusion_prior.py` | Embedding Refinement Network (residual correction) | Sub8 CosSim: 0.18→0.69 (+289%) | **Kept — core V2 improvement** |
+| `s5e_train_diffusion_prior.py` | Embedding Refinement Network (residual correction) | Sub8 CosSim (refinement-net, all trials): 0.179→0.695 (+289%) | **Kept — core V2 improvement** |
 
 ### What failed and why
 
@@ -38,7 +38,7 @@ V2b (IP-Adapter — best emotion alignment):
 |---|---|---|---|---|
 | `s5b_train_encoder_comparison.py` | 3 alt architectures: DE+MLP, Conformer, DE+Conformer | All worse (cT1=0.02-0.04) | DE features lose visual info; Conformer pools too aggressively; d_model=40 too tight for nhead=8 | **Deleted** |
 | `s5c_train_improved_atm.py` | Cross-subject pretraining with subject embeddings | Sub8 cT1=10.86% (worse) | EEG is extremely subject-specific; mixing subjects dilutes signal | **Deleted** |
-| `s5e (v1)` | Full DDPM diffusion prior (start from pure noise) | CosSim: 0.18→0.008 (-95%) | With only ~3500 pairs and weak conditioning (cos=0.18), can't reconstruct from noise | **Replaced by refinement approach** |
+| `s5e (v1)` | Full DDPM diffusion prior (start from pure noise) | CosSim (refinement-net baseline, all trials): 0.179→0.008 (-95%) | With only ~3500 pairs and weak conditioning (cos=0.179), can't reconstruct from noise | **Replaced by refinement approach** |
 | `s5e (failed attempt)` | Aggressive augmentation (SpecAugment) + high lambda_cls=1.0 | Sub8 cT1=10.57% (worse) | EEG channels carry unique spatial info unlike audio; high lambda overwhelmed contrastive loss | **Deleted** |
 
 ### Key lessons learned
@@ -62,13 +62,27 @@ V2b (IP-Adapter — best emotion alignment):
 | 3 | `s3_label_images_clip.py` | `image_stimulus_labels.json` | 3,504 images labeled |
 | 4 | `s4_calculate_baseline.py` | `baseline_alignment_results.json` | Human baseline: 42.0% acc |
 
+### Phase 1b — CBraMod Classifier Replacement (experiment, NOT adopted)
+
+- **Scripts:** `s1b_train_cbramod_classifier.py` (full fine-tune), `s1b_linear_probe_cbramod.py` (frozen-backbone linear probe)
+- **Motivation:** test whether a pretrained EEG foundation model (CBraMod, ICLR 2025) generalizes better
+  than the from-scratch Phase 1 CNN, as a cheaper proxy for the SEED-IV→EEG-ImageNet domain-shift concern
+- **Result:** **negative.** Linear probe (frozen backbone, all 15 LOSO folds): 48.40% ± 6.29%. Full
+  fine-tune (1 fold only, cost-gated): 47.33%. Both well below Phase 1's 68.06% ± 7.03%, and the linear
+  probe essentially reproduces the full-fine-tune number at a fraction of the cost — ruling out
+  "needs more fine-tuning" as the fix.
+- **Confound not disentangled:** `s1b` predicts per 1-second raw-EEG window; Phase 1 predicts per
+  whole trial from time-averaged DE features — a granularity difference, not just an architecture one.
+- **Decision:** keep Phase 1 (`eeg_emotion_classifier_62ch.pt`) as the production classifier. Full
+  writeup: `docs/s1b_cbramod_classifier_experiment.md`.
+
 ### Phase 5 — EEG Encoder (unchanged from V1)
 
 - **Script:** `s5_train_clip_alignment.py`
 - **Architecture:** EEGAttention(nhead=1) → subject_wise_linear → EEGNetv4 → ResidualProjection
 - **Training:** Per-subject, 40 epochs, batch=512, lr=3e-4, pure InfoNCE loss
 - **Checkpoints:** `checkpoints/eeg_clip_encoder_sub{0-15}.pt`
-- **Best (Sub8):** Top-1=16.0%, Top-5=35.4%, CosSim=0.087
+- **Best (Sub8):** Top-1=16.0%, Top-5=35.4%, CosSim (held-out generalization)=0.087
 
 ### Phase 5e — Embedding Refinement Network (NEW in V2)
 
@@ -84,8 +98,8 @@ V2b (IP-Adapter — best emotion alignment):
   - Combined loss: 1.0*MSE + 0.5*CosineDistance + 0.3*InfoNCE
   - 300 max epochs, batch=256, lr=1e-4, AdamW, cosine annealing with 10-epoch warmup
   - Early stopping patience=40, converged at epoch 8, stopped at epoch 88
-- **Result (Sub8):** CosSim 0.1786 → 0.6954 (+289%)
-- **Result (All 16 subjects):** Mean CosSim 0.1424 → 0.6746 (+374%)
+- **Result (Sub8):** CosSim (refinement-net, all trials) 0.1786 → 0.6954 (+289%)
+- **Result (All 16 subjects):** Mean CosSim (refinement-net, all trials) 0.1424 → 0.6734 (+373%)
   - Best: Sub8 (0.6954), Worst: Sub10 (0.6417)
   - Every subject converges to ~0.67-0.70 regardless of baseline
 - **Checkpoints:** `checkpoints/diffusion_prior_sub{0-15}.pt`
@@ -155,7 +169,7 @@ V2b (IP-Adapter — best emotion alignment):
 
 | Metric | Original Encoder | Refined Encoder | ATM Paper (THINGS-EEG2) |
 |---|---|---|---|
-| Cosine Sim | 0.142 ± 0.027 | **0.676 ± 0.012** | — |
+| Cosine Sim (refinement-net, all trials) | 0.142 ± 0.029 | **0.673 ± 0.012** | — |
 | Top-1 | **41.0% ± 11.2%** | 19.1% ± 9.3% | 26.1% ± 8.2% |
 | Top-5 | **64.0% ± 11.7%** | 44.9% ± 14.4% | 55.3% ± 10.6% |
 | 2-way | **92.7%** | 86.9% | 94.9% |
@@ -163,7 +177,7 @@ V2b (IP-Adapter — best emotion alignment):
 | 10-way | **75.3%** | 59.9% | 75.4% |
 | 50-way | **56.3%** | 36.5% | — |
 
-**Key finding:** Refinement improves absolute CLIP alignment (+374% cosine sim) but **hurts retrieval** because embeddings lose discriminative power (mode collapse toward a narrow region). The original encoder preserves relative differences between trials, which is what retrieval depends on.
+**Key finding:** Refinement improves absolute CLIP alignment (+373% cosine sim, refinement-net, all trials) but **hurts retrieval** because embeddings lose discriminative power (mode collapse toward a narrow region). The original encoder preserves relative differences between trials, which is what retrieval depends on.
 
 **Recommendation for paper:** Report original encoder for retrieval, refined encoder for generation/emotion.
 
@@ -211,6 +225,48 @@ Note: Different dataset (EEG-ImageNet 80 classes vs THINGS-EEG2 200 classes) —
 
 ---
 
+### Phase 10b — Multi-Subject Generation + Evaluation, IP-Adapter / V2b (NEW)
+
+- **Script:** `s10b_multi_subject_eval_ipadapter.py`
+- **What it does:** Same protocol as Phase 10, but using the V2b pipeline (refined embedding → IP-Adapter, not text prompt) — this is the approach that reported the paper's headline 52.5% on Subject 8/40 trials. Answers `next_iteration_plan.md` item 1: does V2b's best-case result hold up across all 16 subjects?
+- **Config:** 20 classes × 2 trials = 40 trials per subject, 1 variation (vs. the original Sub8-only run's 3 variations — reduced to match Phase 10's compute scale so the two multi-subject runs are directly comparable), SD v1.5 + IP-Adapter, IP-Adapter scale=0.8
+- **Output:** `generated_images/multi_subject_ipadapter/sub{0-15}/`, `data/multi_subject_results_ipadapter.json`
+- **Note:** fixed a real bug hit during implementation — `transformers==5.18.0` (needed for current `diffusers`/`compel`) returns the raw encoder output from `CLIPModel.get_text_features`/`get_image_features` instead of the projected embedding (a regression vs. 4.46.3, verified by exact-match comparison); worked around by calling `text_projection`/`visual_projection` directly on the pooled output.
+
+**Cross-Subject Results (V2b IP-Adapter, 16 subjects):**
+
+| Metric | Mean | ± Std | Min | Max |
+|---|---|---|---|---|
+| Encoder Top-1 | 7.81% | 5.22% | 0.0% | 17.5% |
+| Emotion Accuracy | **35.16%** | 9.58% | 15.0% | 50.0% |
+| Emotion Macro F1 | 0.251 | 0.065 | 0.125 | 0.358 |
+| CLIP Class Accuracy | 6.72% | 4.21% | 0.0% | 15.0% |
+
+**Per-Subject Breakdown:**
+
+| Sub | Enc T1 | Emotion Acc | Emo F1 | CLIP Class |
+|---|---|---|---|---|
+| 0 | 0.0% | 50.0% | 0.358 | 0.0% |
+| 1 | 2.5% | 27.5% | 0.203 | 12.5% |
+| 2 | 15.0% | 32.5% | 0.233 | 5.0% |
+| 3 | 7.5% | 15.0% | 0.125 | 5.0% |
+| 4 | 5.0% | 30.0% | 0.239 | 2.5% |
+| 5 | 5.0% | 37.5% | 0.269 | 12.5% |
+| 6 | 12.5% | 27.5% | 0.203 | 10.0% |
+| 7 | 10.0% | 45.0% | 0.340 | 2.5% |
+| 8 | 15.0% | 45.0% | 0.282 | 7.5% |
+| 9 | 10.0% | 35.0% | 0.292 | 2.5% |
+| 10 | 0.0% | 45.0% | 0.258 | 7.5% |
+| 11 | 10.0% | 42.5% | 0.287 | 7.5% |
+| 12 | 7.5% | 20.0% | 0.133 | 2.5% |
+| 13 | 2.5% | 45.0% | 0.329 | 10.0% |
+| 14 | 5.0% | 32.5% | 0.206 | 5.0% |
+| 15 | 17.5% | 32.5% | 0.251 | 15.0% |
+
+**Key finding — negative, important for the paper's central claim:** V2b's cross-subject emotion accuracy (35.16%±9.58%) is statistically indistinguishable from V2a's (35.94%±7.28%, Phase 10 above) — the two generation approaches converge to essentially the same cross-subject performance. **Both fall below the 42.0% baseline (Phase 4) on average.** Subject 8 itself scored 45.0% here, below its originally reported 52.5% (likely due to 1 variation/trial here vs. the original's 3, plus a different random seed — not a contradiction of the earlier number, but it doesn't replicate exactly either). This means the paper's strongest-looking single-subject result does not generalize: IP-Adapter is not meaningfully better than the simpler text-prompt approach once averaged across all subjects, and neither approach beats the human/stimulus-agreement baseline on average. The 52.5%/Sub8 number should be presented strictly as a best-case/case-study result, not as evidence the pipeline as a whole preserves emotion above baseline — consistent with `plan.md` §8's required framing change.
+
+---
+
 ## All Scripts (complete inventory)
 
 | Script | Purpose | Active in V2? |
@@ -236,6 +292,7 @@ Note: Different dataset (EEG-ImageNet 80 classes vs THINGS-EEG2 200 classes) —
 | `s8c_visual_comparison.py` | Phase 8c: CLIP visual class accuracy + comparison grids | **Yes — V2 eval** |
 | `s9_eval_retrieval.py` | Phase 9: Retrieval eval (ATM comparison) | Yes |
 | `s10_multi_subject_eval.py` | Phase 10: Multi-subject generation + eval (all 16 subjects) | **Yes — paper statistics** |
+| `s10b_multi_subject_eval_ipadapter.py` | Phase 10b: Multi-subject generation + eval, IP-Adapter/V2b (all 16 subjects) | **Yes — paper statistics** |
 
 ---
 
@@ -265,7 +322,7 @@ Note: Different dataset (EEG-ImageNet 80 classes vs THINGS-EEG2 200 classes) —
 
 | Metric | V1 Original | V1 v4 Encoder | V2a Refined Prompt | V2b IP-Adapter |
 |---|---|---|---|---|
-| Encoder CosSim (Sub8) | 0.087 | 0.054 | **0.695** | **0.695** |
+| Encoder CosSim (Sub8) | 0.087 (held-out generalization) | 0.054 | **0.695** (refinement-net, all trials) | **0.695** (refinement-net, all trials) |
 | Encoder Top-1 (40 trials) | 12.5% | 7.5% | **17.5%** | 17.5% |
 | CLIP Visual Top-1 | 5.0% | — | **10.0%** | 2.5% |
 | CLIP Visual Top-5 | 15.0% | — | **20.0%** | 17.5% |
@@ -273,16 +330,20 @@ Note: Different dataset (EEG-ImageNet 80 classes vs THINGS-EEG2 200 classes) —
 | Emotion F1 | 0.3039 | 0.2384 | 0.3468 | **0.3585** |
 | vs Human Baseline (42.0%) | +0.5pp | -7.0pp | **+5.5pp** | **+10.5pp** |
 
-### Cross-Subject (16 subjects, V2a Refined Prompts)
+### Cross-Subject (16 subjects, V2a Refined Prompts vs. V2b IP-Adapter)
 
-| Metric | Mean ± Std |
-|---|---|
-| Encoder Top-1 | 7.8% ± 5.2% |
-| Emotion Accuracy | **35.9% ± 7.3%** |
-| Emotion Macro F1 | 0.264 ± 0.058 |
-| CLIP Class Accuracy | 8.3% ± 4.8% |
-| Retrieval Top-1 (original enc) | 41.0% ± 11.2% |
-| Refinement CosSim | 0.675 ± 0.015 |
+| Metric | V2a (text prompt) | V2b (IP-Adapter) |
+|---|---|---|
+| Encoder Top-1 | 7.8% ± 5.2% | 7.81% ± 5.22% |
+| Emotion Accuracy | **35.9% ± 7.3%** | **35.16% ± 9.58%** |
+| Emotion Macro F1 | 0.264 ± 0.058 | 0.251 ± 0.065 |
+| CLIP Class Accuracy | 8.3% ± 4.8% | 6.72% ± 4.21% |
+| Retrieval Top-1 (original enc) | 41.0% ± 11.2% | — (not re-evaluated, uses same encoder) |
+| Refinement CosSim (all trials) | 0.673 ± 0.012 | 0.673 ± 0.012 (same refinement nets) |
+
+**Both cross-subject means sit below the 42.0% Phase 4 baseline, and are statistically indistinguishable
+from each other** — IP-Adapter's single-subject advantage (52.5% on Sub8) does not translate into a
+cross-subject advantage over the simpler text-prompt approach. See Phase 10b above for full discussion.
 
 ---
 

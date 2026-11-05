@@ -36,7 +36,7 @@ Same as s7b, but with refinement inserted between encoder and centroid matching:
 
 ## Results (Subject 8, 40 trials)
 - Top-1 accuracy: improved over V1 (better class predictions from higher cos sim)
-- Emotion accuracy: 42.5% (exceeds human baseline of 42%)
+- Emotion accuracy: 42.5% (exceeds stimulus-agreement baseline of 42%)
 - This became the standard approach used for multi-subject evaluation
 
 ## Key Design Decisions

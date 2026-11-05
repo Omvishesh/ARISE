@@ -11,7 +11,7 @@ Feeds refined CLIP embeddings directly into SD via IP-Adapter, bypassing text pr
 
 ## Where it fits in the pipeline
 - **Phase 7 approach V2b** — depends on Phase 5 (encoder), Phase 5e (refinement), Phase 7a (projection MLP)
-- **Best approach for emotion accuracy** (50.0% — exceeds human baseline)
+- **Best approach for emotion accuracy** (50.0% — exceeds stimulus-agreement baseline)
 - Evaluated in **Phase 8b** (emotion alignment V2)
 
 ## Pipeline
@@ -31,7 +31,7 @@ EEG → original encoder → 512D (cos~0.179, refinement-net baseline, all trial
 4. True-class references generated separately via text prompt for comparison
 
 ## Results (Subject 8, 40 trials)
-- Emotion accuracy: **50.0%** (highest of all approaches, beats human baseline 42%)
+- Emotion accuracy: **50.0%** (highest of all approaches, beats stimulus-agreement baseline 42%)
 - Class accuracy: lower than V2a (IP-Adapter images are more "atmospheric" than class-specific)
 
 ## Key Design Decisions

@@ -5,7 +5,7 @@ Applies the Phase 1 emotion classifier to all 63,850 EEG-ImageNet trials, assign
 
 ## Where it fits in the pipeline
 - **Phase 2** — depends on Phase 1 (s1)
-- Output is used by **Phase 4** (s4) to compute human baseline
+- Output is used by **Phase 4** (s4) to compute stimulus-agreement baseline
 - Output is used by **Phase 8** (s8) to compare brain emotions against generated image emotions
 
 ## Input

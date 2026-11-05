@@ -5,7 +5,7 @@ Classifies the emotional tone of each stimulus image using CLIP zero-shot classi
 
 ## Where it fits in the pipeline
 - **Phase 3** — independent of Phases 1-2
-- Output is used by **Phase 4** (s4) to compute human baseline (brain emotion vs image emotion)
+- Output is used by **Phase 4** (s4) to compute stimulus-agreement baseline (brain emotion vs image emotion)
 - Output is used by **Phase 8** (s8) for emotion evaluation context
 
 ## Input

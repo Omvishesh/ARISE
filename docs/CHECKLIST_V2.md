@@ -60,7 +60,7 @@ V2b (IP-Adapter — best emotion alignment):
 | 1 | `s1_train_seed_classifier.py` | `checkpoints/eeg_emotion_classifier_62ch.pt` | LOSO 68.06% ± 7.03% |
 | 2 | `s2_label_eeg_imagenet.py` | `eeg_imagenet_emotions.json` | 63,850 trials labeled |
 | 3 | `s3_label_images_clip.py` | `image_stimulus_labels.json` | 3,504 images labeled |
-| 4 | `s4_calculate_baseline.py` | `baseline_alignment_results.json` | Human baseline: 42.0% acc |
+| 4 | `s4_calculate_baseline.py` | `baseline_alignment_results.json` | Stimulus-agreement baseline: 42.0% acc |
 
 ### Phase 1b — CBraMod Classifier Replacement (experiment, NOT adopted)
 
@@ -142,7 +142,7 @@ V2b (IP-Adapter — best emotion alignment):
 
 | Approach | Emotion Acc | Macro F1 | Enc Top-1 | CLIP Top-1 | CLIP Top-5 | Notes |
 |---|---|---|---|---|---|---|
-| Human baseline | 42.0% | 0.2726 | — | — | — | Reference |
+| Stimulus-agreement baseline | 42.0% | 0.2726 | — | — | — | Reference |
 | V1 Baseline (text prompt) | 40.0% | 0.2844 | 12.5% | — | — | |
 | V1 Approach 2 (weighted) | 42.5% | 0.3039 | 7.5% | 5.0% | 15.0% | Best V1 |
 | V1 Approach 3 (retrieval) | 32.5% | 0.1899 | 15.0% | — | — | Neutral bias |
@@ -150,7 +150,7 @@ V2b (IP-Adapter — best emotion alignment):
 | **V2b Refined + IP-Adapter** | **52.5%** | **0.3585** | 17.5% | 2.5% | 17.5% | **Best emotion alignment** |
 | True-class SD reference | 55.0% | 0.3788 | — | — | — | Upper bound |
 
-**Key finding:** V2a (refined prompts) is best for class accuracy. V2b (IP-Adapter) is best for emotion alignment. Both beat the human baseline significantly.
+**Key finding:** V2a (refined prompts) is best for class accuracy. V2b (IP-Adapter) is best for emotion alignment. Both beat the stimulus-agreement baseline significantly.
 
 ### Phase 8c — Visual Comparison
 
@@ -263,8 +263,233 @@ Note: Different dataset (EEG-ImageNet 80 classes vs THINGS-EEG2 200 classes) —
 | 14 | 5.0% | 32.5% | 0.206 | 5.0% |
 | 15 | 17.5% | 32.5% | 0.251 | 15.0% |
 
-**Key finding — negative, important for the paper's central claim:** V2b's cross-subject emotion accuracy (35.16%±9.58%) is statistically indistinguishable from V2a's (35.94%±7.28%, Phase 10 above) — the two generation approaches converge to essentially the same cross-subject performance. **Both fall below the 42.0% baseline (Phase 4) on average.** Subject 8 itself scored 45.0% here, below its originally reported 52.5% (likely due to 1 variation/trial here vs. the original's 3, plus a different random seed — not a contradiction of the earlier number, but it doesn't replicate exactly either). This means the paper's strongest-looking single-subject result does not generalize: IP-Adapter is not meaningfully better than the simpler text-prompt approach once averaged across all subjects, and neither approach beats the human/stimulus-agreement baseline on average. The 52.5%/Sub8 number should be presented strictly as a best-case/case-study result, not as evidence the pipeline as a whole preserves emotion above baseline — consistent with `plan.md` §8's required framing change.
+**Key finding — negative, important for the paper's central claim:** V2b's cross-subject emotion accuracy (35.16%±9.58%) is statistically indistinguishable from V2a's (35.94%±7.28%, Phase 10 above) — the two generation approaches converge to essentially the same cross-subject performance. **Both fall below the 42.0% baseline (Phase 4) on average.** Subject 8 itself scored 45.0% here, below its originally reported 52.5% (likely due to 1 variation/trial here vs. the original's 3, plus a different random seed — not a contradiction of the earlier number, but it doesn't replicate exactly either). This means the paper's strongest-looking single-subject result does not generalize: IP-Adapter is not meaningfully better than the simpler text-prompt approach once averaged across all subjects, and neither approach beats the stimulus-agreement baseline on average. The 52.5%/Sub8 number should be presented strictly as a best-case/case-study result, not as evidence the pipeline as a whole preserves emotion above baseline — consistent with `plan.md` §8's required framing change.
 
+---
+
+### Phase 11 — ERN Ablation Controls (NEW, `next_iteration_plan.md` item 3)
+
+- **Script:** `s11_ern_ablation_controls.py`
+- **Question:** does the Embedding Refinement Network (ERN) carry genuine subject-specific neural signal, or does its apparent accuracy just come from landing "in the right class neighborhood" in CLIP space?
+- **Method:** swap the IP-Adapter conditioning embedding for six controls (all of `plan.md` §15; control 6, text-prompt generation, is the existing V2a path), holding everything else (true labels, eval protocol, trial set) identical to the existing Sub8 V2b baseline:
+  - `random_class` — a random real stimulus image's CLIP embedding from the trial's true class (§15 control 1)
+  - `class_centroid` — the encoder's own class centroid for the true class (§15 control 4)
+  - `nearest_real` — the real image (within the true class) closest to the trial's refined embedding (§15 control 2)
+  - `shuffled_refined` *(added 2026-10-22)* — the refined embedding of a different trial from a different class: same embedding distribution as REFINED, wrong trial (§15 control 3, perturbed)
+  - `random_gaussian` *(added 2026-10-22)* — a random unit vector, no information at all (§15 control 3, random)
+  - `true_image` *(added 2026-10-22)* — the actual stimulus image's CLIP embedding: what perfect EEG decoding would give this pipeline (§15 control 5, upper bound). Only 28/40 trials — 12 stimulus images have no cached embedding and no raw JPEG on disk to compute one from.
+- **Scope:** Subject 8 only, 40 trials/condition. REFINED is re-evaluated in the same run with the same code (reproduces the earlier 45.0%/0.282/7.5% exactly, as do the first three controls).
+- **Added metric:** chance-expected accuracy (agreement predicted from the two label distributions alone) and Cohen's κ (agreement beyond chance), plus exact McNemar vs. REFINED on matched trials.
+
+**Results (Subject 8, all trials):**
+
+| Condition | n | Emotion Acc | Chance-expected | **κ** | Emotion F1 | CLIP Class | McNemar vs REFINED |
+|---|---|---|---|---|---|---|---|
+| **REFINED (ERN)** | 40 | 45.0% | 43.6% | **0.024** | 0.282 | 7.5% | — |
+| random_class | 40 | 35.0% | 45.1% | −0.185 | 0.244 | 60.0% | p=0.42 |
+| class_centroid | 40 | 35.0% | 46.2% | −0.209 | 0.242 | 75.0% | p=0.42 |
+| nearest_real | 40 | 40.0% | 44.2% | −0.075 | 0.283 | 55.0% | p=0.79 |
+| shuffled_refined | 40 | 40.0% | 45.8% | −0.107 | 0.267 | 0.0% | p=0.80 |
+| **random_gaussian (pure noise)** | 40 | **52.5%** | 46.2% | 0.117 | 0.363 | 0.0% | p=0.65 |
+| true_image (upper bound) | 28 | 42.9% | 46.2% | −0.062 | 0.296 | 67.9% | p=1.00 |
+
+On the 28-trial subset where `true_image` exists, the picture is the same (REFINED 39.3%/κ=−0.035, true_image 42.9%/κ=−0.062, random_gaussian 53.6%/κ=0.129).
+
+**Key finding (2026-10-22) — the emotion metric shows no signal in any condition, including the upper bound:**
+1. **Pure random noise scores 52.5% — the same number as the paper's headline result** — with 0% class accuracy. Brain labels for these 40 trials are 19 Pos / 18 Neu / 3 Neg, so "always guess Positive" alone scores 47.5%; noise images land ~half Positive, half Neutral and match by luck.
+2. **Every condition's κ is ≈ 0** (−0.21 to +0.13), and no control differs from REFINED (all McNemar p ≥ 0.42). Emotion accuracy at Sub8 is explained by label frequencies, not by what conditioned the image.
+3. **Even `true_image` — perfect decoding — has κ = −0.06.** Generating from the real stimulus's own embedding produces images whose CLIP emotion label does not agree with the brain label beyond chance. So the ceiling of this measurement is itself at chance; no improvement to the EEG encoder or ERN could show up in this metric. Phase 13b confirms the same at the s4 baseline and cross-subject.
+4. *Class signal behaves as expected* — real-image-based controls reach 55–79% CLIP class accuracy, `true_image` 67.9%, while noise and shuffled embeddings get 0% — so the eval pipeline does detect content when it's there. The class-accuracy side of the pipeline is a valid instrument; the emotion side is not.
+5. **Correction to the 2026-10-06 interpretation:** that version read REFINED's 45.0% vs. the class controls' 35.0% as evidence that "the refined embedding carries information beyond pure class identity." That is not supported: the difference is not significant (McNemar p=0.42), both are at chance level (κ 0.02 vs −0.19), and pure noise beats both.
+
+**Output:** `generated_images/ern_ablation_sub8/<control>/`, `data/ern_ablation_results.json` (with per-trial labels; the earlier 3-control version is kept at `data/ern_ablation_results_v1_3controls.json`)
+
+---
+
+### Phase 12 — Classifier Bias Check (NEW, `next_iteration_plan.md` item 3, last bullet)
+
+- **Script:** `s12_classifier_bias_check.py`
+- **Question asked:** is the CLIP zero-shot emotion classifier biased toward specific ImageNet *categories* — i.e. does a given class get the same emotion label almost regardless of subject/trial?
+- **Method:** classify all 640 existing V2b-generated images (16 subjects × 40 trials, from Phase 10b — no new generation needed) with the same emotion classifier used throughout s8/s10/s10b, grouped by true class.
+- **Answer to the scoped question: mostly no.** Only 1/20 classes (`n02281787`, lycaenid butterfly, 81.2% "Neutral") crosses an 80% same-emotion threshold.
+
+**Found instead — a bigger, previously undocumented issue:** pooled across all 640 images, the classifier predicts **Positive 33.1% / Neutral 64.4% / Negative 2.5%** — it almost never predicts "Negative" for *any* class, and is heavily Neutral-skewed overall (19/20 classes have Neutral as the dominant label). This is not a per-class artifact of the generated images; it matches the pre-existing pattern in `s3_label_images_clip.py`'s classification of the *real* stimulus images (CHECKLIST.md: 11.8% Pos / **83.9% Neu** / 4.3% Neg, even more skewed) — meaning the same generic-prompt zero-shot CLIP emotion classifier is inherently Neutral-biased on natural images generally, independent of whether the image is real or SD-generated. Since this bias is present in both the generated-image classification (numerator of "emotion accuracy") and the real-image classification that produced the s4 baseline (42.0%), it's partially "baked into" both sides of the central comparison rather than invalidating it outright — but it does mean neither number is a clean measure of emotion decoding: both largely reflect agreement under a classifier that rarely outputs "Negative" at all. Given brain-emotion ground truth is ~28% Negative (CHECKLIST.md Phase 2), any trial with a true Negative label is a near-guaranteed miss on the generated-image side, independent of EEG signal quality — a concrete, measured instance of the "CLIP zero-shot ≠ human affect perception" limitation `plan.md` §9 already calls out, and worth stating explicitly in the paper's limitations section.
+
+**Output:** `data/classifier_bias_results.json`
+
+---
+
+### Phase 13 — Significance Testing (NEW, `next_iteration_plan.md` item 4, third bullet)
+
+- **Script:** `s13_significance_tests.py`
+- **What it does:** adds confidence intervals and significance tests on top of numbers already on disk (no new generation/training) — bootstrap 95% CIs + one-sample t-test/Wilcoxon for the 16-subject V2a/V2b means vs. the 42.0% baseline, a paired test between V2a and V2b, exact binomial tests + pairwise McNemar tests for the 5 Subject-8 approaches (40 matched trials each, from `data/emotion_alignment_results_v2.json`), and a Wilson-score CI for the baseline itself.
+
+**Result A — cross-subject (16 subjects): both approaches are *statistically significantly below* baseline, not just numerically lower.**
+
+| | Mean | 95% Bootstrap CI | vs. baseline (41.97%) |
+|---|---|---|---|
+| V2a (text prompt) | 35.94% | [32.19%, 39.22%] | t-test p=**0.0059**, Wilcoxon p=**0.0095** |
+| V2b (IP-Adapter) | 35.16% | [30.47%, 39.69%] | t-test p=**0.0147**, Wilcoxon p=**0.0197** |
+| V2a vs V2b (paired) | — | — | t-test p=0.6811, Wilcoxon p=0.7323 (not significant) |
+
+Both CIs exclude the baseline entirely. This confirms — rigorously now, not just "the number looks lower" — that the cross-subject pipeline underperforms the baseline, for both generation approaches, and that V2a/V2b are not statistically distinguishable from each other (as reported in Phases 10/10b).
+
+> **Reinterpretation (2026-10-22, see Phase 13b):** the statistics above are correct, but "underperforms the baseline" is the wrong reading. Neither number contains emotion agreement beyond chance: the baseline has κ=0.0004, V2b cross-subject has κ=−0.004. The gap comes from label distributions — generated images are almost never labeled Negative (2.5%) while ~36% of these trials' brain labels are Negative, which lowers chance agreement from ~42% to ~35%. The test is comparing two chance levels, not two degrees of emotion preservation.
+
+**Result B — Subject 8 (40 matched trials, 5 approaches): the headline 52.5% is NOT statistically significant.**
+
+| Approach | Acc | 95% Wilson CI | vs. baseline (binomial p) |
+|---|---|---|---|
+| baseline (text, V1) | 40.0% | [26.3%, 55.4%] | p=0.874 |
+| approach2_weighted | 35.0% | [22.1%, 50.5%] | p=0.425 |
+| approach3_retrieval | 32.5% | [20.1%, 48.0%] | p=0.263 |
+| approach2_refined (V2a) | 47.5% | [32.9%, 62.5%] | p=0.523 |
+| **approach4_ipadapter_refined (V2b)** | **52.5%** | [37.5%, 67.1%] | **p=0.201** |
+
+None of the 5 approaches differ significantly from the 42.0% baseline at n=40 — including the paper's headline 52.5% number (p=0.201, far above any conventional significance threshold). Pairwise exact McNemar tests between approaches (same 40 trials, matched design) are similarly all non-significant (p=0.14-0.80). **This directly confirms the exact gap reviewers flagged (`plan.md` §4): the 52.5% vs. 47.5% vs. 42.0% comparison was never statistically validated, and now that it has been, none of the differences hold up at this sample size.** This doesn't mean the approaches don't work — n=40 has limited power — but it means the current paper cannot claim the Sub8 result as statistically established evidence of beating baseline; it must be framed as a numerically-best but statistically-inconclusive case study (consistent with `plan.md` §8's required reframing, now with a concrete reason why).
+
+**Result C:** the s4 baseline itself is tight (55,925 trials): 41.97%, 95% CI [41.56%, 42.38%] — effectively a fixed point given the huge sample size, so all comparisons above are being made against a well-estimated reference.
+
+**Output:** `data/significance_test_results.json`
+
+---
+
+### Phase 13b — Chance-Corrected Agreement (NEW, 2026-10-22)
+
+- **Script:** `s13b_chance_corrected_agreement.py`
+- **Why:** Phase 11 found pure random noise scoring 52.5% emotion accuracy at Sub8. Raw accuracy between two automatic labelers depends heavily on each side's label distribution, so this phase measures agreement *beyond chance* (Cohen's κ; 0 = chance, 1 = perfect) for the s4 baseline and for V2b across all 16 subjects.
+- **Method:** κ for the s4 baseline from its saved confusion matrix. For V2b, re-classifies the 640 existing s10b images with the same CLIP emotion classifier and the same brain-label matching as s10b — reproduces s10b's saved per-subject accuracy exactly for all 16 subjects — then computes per-subject chance-expected accuracy and κ. V2a can't be included: its images are no longer on disk and s10 saved no per-trial labels.
+
+**Results:**
+
+| Comparison | n | Accuracy | Chance-expected | **κ** |
+|---|---|---|---|---|
+| s4 baseline (brain vs. real stimulus) | 55,925 | 41.97% | 41.94% | **0.0004** |
+| V2b cross-subject (mean of 16 subjects) | 16×40 | 35.16% | 35.41% | **−0.004**, 95% CI [−0.049, 0.036] |
+| V2b pooled | 640 | 35.16% | 36.04% | −0.014 |
+| V2b Sub8 / true_image upper bound (Phase 11) | 40 / 28 | 45.0% / 42.9% | 43.6% / 46.2% | 0.024 / −0.062 |
+
+- V2b mean κ vs. 0: t-test p=0.87, Wilcoxon p=0.86. Accuracy vs. each subject's own chance level: paired t-test p=0.86. Per-subject κ ranges −0.22 (sub12) to +0.14 (sub0), scattered around 0.
+- Label distributions over the 640 trials: brain 125 Pos / 285 Neu / 230 Neg; generated images 212 Pos / 412 Neu / 16 Neg.
+
+**Key finding — the central metric has no measurable signal anywhere in the pipeline:**
+1. **The 42.0% baseline is exactly chance.** Across 55,925 trials, the s2 brain labels and s3 stimulus labels agree 41.97% of the time against 41.94% expected if they were independent (κ=0.0004). The "baseline" measures zero brain–stimulus emotion agreement; its value is set entirely by the two label distributions.
+2. **V2b's cross-subject 35.2% is also exactly chance for its own label distributions** (κ≈0). The Phase 13 "significantly below baseline" result is explained by generated images almost never receiving a Negative label, not by worse emotion preservation.
+3. **Generating from the true stimulus embedding is also at chance** (Phase 11, κ=−0.06), consistent with (1): if real stimuli don't agree with brain labels beyond chance, a perfect reconstruction can't either.
+4. **Consequence:** with the current instrument (SEED-IV-trained classifier on EEG-ImageNet trials × zero-shot CLIP on images), the project's core question — does brain emotion survive into the reconstruction? — **cannot be answered in either direction.** Every accuracy comparison so far (52.5% vs 42%, 35.9% vs 42%, REFINED vs controls) compares label-distribution artifacts. This doesn't show emotion is absent from the EEG; it shows these labels can't detect it. It is direct evidence for `plan.md` §10–12 (affectively validated stimuli, human ratings) as a requirement, not a nice-to-have.
+5. **Which leg is broken: both** (resolved in Phase 13c below).
+
+**Output:** `data/chance_corrected_agreement_results.json`
+
+---
+
+### Phase 13c — Label-Source Diagnostic (NEW, 2026-10-23)
+
+- **Script:** `s13c_label_source_diagnostic.py` (CPU only, ~15 s, no generation)
+- **Why:** Phase 13b's κ≈0 could mean the s2 brain labels, the s3 CLIP image labels, or both carry no affective signal. This matters beyond ARISE: RQ1 reuses the s1/s2 classifier.
+- **Method:** All 16 subjects saw the same 4,000 images, so a stimulus-driven label must be reproducible across subjects. (A) Brain labels: dependence on subject, on class within subject (permutation null), inter-subject split-half reliability of the per-image valence score P(Pos)−P(Neg) (Spearman–Brown corrected; null permutes image identity within each subject), and Fleiss' κ across subjects. (B) CLIP labels: per-class valence vs. Warriner et al. (2013) human word-valence norms for the class name (69/80 classes matched; a coarse proxy that rates the word, not the photo). (C) Cross-checks: brain vs. Warriner, brain vs. CLIP at class level and within-class image level.
+
+**Results:**
+
+| Test | Statistic | Null / chance | p |
+|---|---|---|---|
+| A1 brain label × subject | Cramér's V = 0.154 | — | — (Sub3 55% Neg, Sub8 11% Neg) |
+| A2 brain label × class, within subject | mean V = 0.200; Σχ² = 5529 | 2517 ± 69 | 0.002 |
+| A3 inter-subject reliability, all images | r_SB = **−0.018** | 0.003 ± 0.025 | 0.75 |
+| A3 inter-subject reliability, within class | r_SB = **−0.015** | −0.001 ± 0.024 | 0.73 |
+| A3 inter-subject reliability, class means | r_SB = **−0.001** | — | — |
+| A4 Fleiss' κ, 16 subjects × 3,850 images | **−0.004** | 0 | — |
+| B CLIP class valence vs. Warriner | ρ = **−0.05** (n=69) | 0 | 0.67 |
+| C1 brain class valence vs. Warriner | ρ = +0.07 | 0 | 0.55 |
+| C2 brain vs. CLIP, class level (n=80) | ρ = −0.06 | 0 | 0.59 |
+| C3 brain vs. CLIP, image level within class (n=3,504) | ρ = +0.01 | 0 | 0.56 |
+
+**Key finding — both label sources fail, for different reasons:**
+1. **s2 brain labels are not stimulus-driven.** Zero agreement across subjects at every level (image, within class, class means; Fleiss κ≈0). What the label does track is subject identity (A1) and, within a subject, which class block was on screen (A2). But since that class effect doesn't replicate across subjects (class-means r≈0), it is subject-specific drift over the session (state/fatigue/electrode changes across the block-ordered presentation), not image content. The SEED-IV classifier (68% LOSO on SEED-IV) doesn't transfer to emotion during EEG-ImageNet viewing.
+2. **s3 CLIP labels have no face validity as valence.** They don't track human word valence (ρ=−0.05). Missile (Warriner V=2.85), revolver (3.30), ambulance and both shark classes get 0–6% Negative labels, while electric guitar (7.10) gets 11%. Only 151/3,504 images (4.3%) are labeled Negative at all.
+3. **No aggregation recovers any shared signal** (C1–C3 all null).
+4. **Consequences.** (a) The emotion-preservation question needs *both* a new brain-side measure and a new image-side measure; fixing only one wouldn't help. (b) RQ1 can't use the s2 per-trial labels on EEG-ImageNet as ground truth or as evidence of an emotional state; preliminary RQ1 work should be grounded on SEED-IV, where the classifier is validated. (c) This is a property of the dataset/labelers, not of the reconstruction model, so it strengthens the case for `plan.md` §10–12 (affectively rated stimuli such as IAPS/OASIS/NAPS, human ratings) as a requirement.
+- **Caveats:** Warriner rates class *words*, not the specific images, so B shows lack of validity, not a precise accuracy figure. Raw images are not on disk, so OASIS/IAPS-style image-level ratings can't be checked. Presentation order isn't stored, so A2's drift interpretation is inferred from the A2-vs-A3 contrast, not shown directly.
+
+**Output:** `data/label_source_diagnostic_results.json`; log `logs/s13c_label_source_diagnostic.log`; norms `data/external/warriner/Ratings_Warriner_et_al.csv` (from github.com/JULIELab/XANEW)
+
+
+---
+
+### Phase 14 — CLIP Similarity, Generated vs. Real Stimulus (NEW, 2026-10-23)
+
+- **Script:** `s14_clip_similarity.py` (1 GPU, ~1 min, no generation)
+- **Why:** `next_iteration_plan.md` item 4 / `plan.md` P0 #4 asks for a standard semantic reconstruction metric. Unlike the emotion metric (Phases 13b/13c), the content side is measurable.
+- **Method:** Raw stimulus JPEGs aren't on disk, but their CLIP ViT-B/32 embeddings are cached (3,504/4,000). Each generated image is embedded with the same CLIP model and compared to its own stimulus's cached embedding. The trial→image mapping is identical to s13b, which reproduces s10b exactly; trials whose stimulus has no cached embedding are dropped, leaving 23–35 per subject. Metrics: cosine to own stimulus; **CLIP 2-way identification**, where the generated image is closer to its own stimulus than to another trial's (chance 50%). This is computed against the subject's other trials (primary), against all 3,504 cached stimuli (pool; easier, since it spans 80 classes against the subject's 20), and against the *same-class* partner trial only (image-specific information beyond class). V2a can't be scored: its images are no longer on disk.
+
+**A) V2b (IP-Adapter), 16 subjects:**
+
+| Metric | Mean ± SD | 95% CI | vs. chance |
+|---|---|---|---|
+| Cosine to own stimulus | 0.632 ± 0.014 | [0.626, 0.639] | — |
+| Cosine own − mean other | +0.024 ± 0.010 | [0.019, 0.028] | p = 5e-8 (t), 3e-5 (Wilcoxon) |
+| **2-way, within subject** | **58.6% ± 3.5%** | [56.9, 60.2] | p = 7e-8 (t), 3e-5 (Wilcoxon) |
+| 2-way, all 3,504 stimuli | 79.9% ± 3.1% | [78.4, 81.3] | p = 2e-16 |
+| 2-way, same-class partner only | 55.7% ± 8.5% | [51.8, 59.9] | p = 0.017 (t), 0.033 (Wilcoxon) |
+
+Every one of the 16 subjects is above 50% on within-subject 2-way (range 52.0%, sub0, to 65.1%, sub9).
+
+**B) Subject 8 (n=28 trials with a cached stimulus embedding), REFINED vs. s11 controls:**
+
+| Condition | Cosine | Own − other | 2-way within | 2-way pool | 2-way pair | Wilcoxon p (cos) vs. REFINED |
+|---|---|---|---|---|---|---|
+| refined (EEG) | 0.619 | +0.036 | 60.3% | 75.8% | 68.2% | — |
+| random_class *(oracle class)* | 0.811 | +0.181 | 95.4% | 98.3% | 59.1% | 2e-7 |
+| class_centroid *(oracle class)* | 0.827 | +0.191 | 95.4% | 98.4% | 50.0% | 1e-7 |
+| nearest_real *(oracle class)* | 0.828 | +0.193 | 95.2% | 98.7% | 63.6% | 5e-8 |
+| shuffled_refined | 0.557 | −0.024 | 40.9% | 69.0% | 36.4% | 0.012 |
+| **random_gaussian (floor)** | 0.433 | +0.004 | **51.9%** | 56.0% | 54.5% | 4e-6 |
+| **true_image (ceiling)** | 0.848 | +0.217 | **98.4%** | 99.5% | 77.3% | 1e-8 |
+
+**Key findings:**
+1. **The instrument is valid.** Generating from the true stimulus embedding scores 98.4% 2-way and noise scores 51.9%. The cached embeddings and the generated-image embeddings share a space, and the metric spans floor to ceiling. This is the control test the emotion metric failed (Phase 11: true_image at chance there).
+2. **V2b reconstructions contain real but weak stimulus information:** 58.6% 2-way, significant across subjects and positive in all 16. Some of it is image-specific beyond class (same-class pair 55.7%, p≈0.02–0.03; marginal, about 14 pairs per subject).
+3. **Most of the possible range is unused.** REFINED (60%) sits much nearer noise (52%) than the class-oracle controls (95%) or the true image (98%). Those three controls are fed the *ground-truth* class, so they aren't null baselines. They show that even correct class decoding alone would put the pipeline near 95%, so the bottleneck is decoding class/content from EEG, not generation (consistent with V2b class accuracy ≈2.5–8%).
+4. shuffled_refined falls *below* chance (40.9%): another trial's decoded embedding points toward that trial's class, away from this one.
+- **Caveat:** cosine is between a generated image and a *cached embedding*; LPIPS/FID still need raw pixels (Block B).
+
+**Output:** `data/clip_similarity_results.json`; log `logs/s14_clip_similarity.log`
+
+---
+
+### Phase 15 — RQ1 Preliminary Seed: Temporal Emotion Trajectories on SEED-IV (NEW, 2026-10-31)
+
+- **Script:** `s15_rq1_temporal_seed.py` (1 GPU, ~40 min)
+- **Why:** `plan.md` §25: does temporal context improve emotional-state estimation over independent windows? Uses SEED-IV, not EEG-ImageNet, because Phase 13c showed the s2 labels there aren't stimulus-driven.
+- **Method:** Raw EEG → 2 s windows → 5-band DE computed in the script (no moving-average/LDS smoothing leak) → z-score per subject-session (transductive: uses the held-out subject's unlabeled statistics). 15-fold LOSO, 3 classes, s1's label map, 75,645 windows over 1,080 clips. All models scored on the same 59,445 windows with a full 16-window (32 s) causal context. Models: independent (s1 CNN), smoothed (causal mean of independent probabilities over the same context), transformer (CNN + causal Transformer, end to end), permuted (clip labels shuffled in training; floor). One seed per fold; hyperparameters were not tuned.
+
+**Results (mean over 15 subjects):**
+
+| Model | Window acc | Chance | κ | Macro F1 | Clip acc | Clip κ |
+|---|---|---|---|---|---|---|
+| permuted (floor) | 32.4% ± 4.4 | 33.6% | −0.018 | 0.305 | 33.6% ± 7.5 | −0.025 |
+| independent | 52.0% ± 6.2 | 35.7% | +0.254 | 0.505 | 62.7% ± 8.4 | +0.417 |
+| smoothed | 57.8% ± 8.0 | 36.4% | +0.338 | 0.557 | 61.4% ± 9.1 | +0.396 |
+| **transformer** | **61.4% ± 8.8** | 36.3% | **+0.395** | 0.591 | 64.8% ± 11.3 | +0.449 |
+
+Paired Wilcoxon (15 subjects): transformer vs. smoothed window Δ=+3.6 pts, **p=0.015** (clip p=0.10, n.s.); smoothed vs. independent +5.8 pts, p=0.0001 (clip p=0.044, where smoothed is *lower*); transformer vs. independent +9.4 pts, p=0.0003 (clip p=0.31, n.s.); independent vs. permuted +19.6 pts, p=0.0001.
+
+**Trajectory validity, inter-subject correlation (ISC) within clip; null = circular shifts (200 shifts, so the smallest possible p is 0.005):**
+
+| Model | Mean ΔE | Valence ISC | p | ΔE ISC | p |
+|---|---|---|---|---|---|
+| permuted | 0.148 | +0.005 | 0.31 | −0.009 | 0.87 |
+| independent | 0.267 | **+0.088** | 0.005 | +0.004 | 0.33 |
+| smoothed | 0.021 | **+0.152** | 0.005 | +0.022 | 0.005 |
+| transformer | 0.082 | **+0.155** | 0.005 | +0.009 | 0.10 |
+
+**Key findings:**
+1. **The instrument passes the control tests here.** κ≈0 under permuted labels, and κ≈0.25–0.40 with real labels. Valence trajectories are reliable across subjects (null ≈ 0), the test EEG-ImageNet labels failed in Phase 13c (r≈0).
+2. **Temporal context helps at window level:** the Transformer beats same-context smoothing by 3.6 points (p=0.015). This preliminary result is modest, from a single seed, and doesn't reach significance at clip level.
+3. **ΔE(t) is not validated.** Its magnitude mostly reflects how much a model smooths (0.021–0.267), and its ISC is ≈0 for all but smoothed (+0.022, very small). Any claim about emotion *change* over time isn't supported yet.
+- **Caveats:** Labels are constant within a clip, so window accuracy rewards averaging; there's no moment-to-moment ground truth. ISC shows the trajectory is stimulus-locked, not that it is emotional (the near-zero permuted ISC is suggestive, not proof). 62.7% clip accuracy shouldn't be compared directly with s1's 68.06%, since the features, normalization and evaluation differ.
+
+**Output:** `data/rq1_temporal_results.json`, `data/rq1_temporal_probs.npz`, `data/seed_iv_de_2s_cache.npz`; log `logs/s15_rq1_temporal_seed.log`
 ---
 
 ## All Scripts (complete inventory)
@@ -274,7 +499,7 @@ Note: Different dataset (EEG-ImageNet 80 classes vs THINGS-EEG2 200 classes) —
 | `s1_train_seed_classifier.py` | Phase 1: Emotion classifier | Yes |
 | `s2_label_eeg_imagenet.py` | Phase 2: Label EEG with emotion | Yes |
 | `s3_label_images_clip.py` | Phase 3: Label images with emotion | Yes |
-| `s4_calculate_baseline.py` | Phase 4: Human baseline | Yes |
+| `s4_calculate_baseline.py` | Phase 4: Stimulus-agreement baseline | Yes |
 | `s5_train_clip_alignment.py` | Phase 5: ATM encoder (original) | **Yes — core encoder** |
 | `s5_train_clip_alignment_v3_backup.py` | Backup of earlier s5 version | No (backup only) |
 | `s5d_train_atm_with_classification.py` | Phase 5d: ATM + classification head | No (experimental) |
@@ -293,6 +518,13 @@ Note: Different dataset (EEG-ImageNet 80 classes vs THINGS-EEG2 200 classes) —
 | `s9_eval_retrieval.py` | Phase 9: Retrieval eval (ATM comparison) | Yes |
 | `s10_multi_subject_eval.py` | Phase 10: Multi-subject generation + eval (all 16 subjects) | **Yes — paper statistics** |
 | `s10b_multi_subject_eval_ipadapter.py` | Phase 10b: Multi-subject generation + eval, IP-Adapter/V2b (all 16 subjects) | **Yes — paper statistics** |
+| `s11_ern_ablation_controls.py` | Phase 11: ERN ablation controls (random-class/centroid/nearest-real, Sub8) | **Yes — paper ablation** |
+| `s12_classifier_bias_check.py` | Phase 12: CLIP emotion classifier per-class bias check | **Yes — paper limitation** |
+| `s13_significance_tests.py` | Phase 13: confidence intervals + significance tests on existing accuracy numbers | **Yes — paper statistics** |
+| `s13b_chance_corrected_agreement.py` | Phase 13b: Cohen's κ / chance-expected accuracy for s4 baseline + V2b cross-subject | **Yes — paper statistics** |
+| `s13c_label_source_diagnostic.py` | Phase 13c: inter-subject reliability of s2 brain labels, s3 CLIP labels vs. Warriner valence norms | **Yes — diagnostic** |
+| `s14_clip_similarity.py` | Phase 14: CLIP cosine + 2-way identification, generated vs. real stimulus (V2b ×16, Sub8 controls) | **Yes — paper metric** |
+| `s15_rq1_temporal_seed.py` | Phase 15: RQ1 seed on SEED-IV: independent vs. smoothed vs. Transformer, ΔE(t), inter-subject correlation | **Yes — RQ1 preliminary** |
 
 ---
 
@@ -328,7 +560,7 @@ Note: Different dataset (EEG-ImageNet 80 classes vs THINGS-EEG2 200 classes) —
 | CLIP Visual Top-5 | 15.0% | — | **20.0%** | 17.5% |
 | Emotion Acc | 42.5% | 35.0% | 47.5% | **52.5%** |
 | Emotion F1 | 0.3039 | 0.2384 | 0.3468 | **0.3585** |
-| vs Human Baseline (42.0%) | +0.5pp | -7.0pp | **+5.5pp** | **+10.5pp** |
+| vs Stimulus-Agreement Baseline (42.0%) | +0.5pp | -7.0pp | **+5.5pp** | **+10.5pp** |
 
 ### Cross-Subject (16 subjects, V2a Refined Prompts vs. V2b IP-Adapter)
 

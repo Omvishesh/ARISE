@@ -23,7 +23,7 @@ Generates all publication-ready figures from the saved JSON result files. Output
 | **Fig 3** | Retrieval Top-1/Top-5 per subject (bar chart, 200-way pool) |
 | **Fig 5** | Emotion confusion matrices V2a vs V2b (side-by-side heatmaps) |
 | **Fig 6** | Per-subject emotion + class accuracy (grouped bar with chance lines) |
-| **Fig 7** | All 5 approaches compared (emotion accuracy + macro F1, with human baseline) |
+| **Fig 7** | All 5 approaches compared (emotion accuracy + macro F1, with stimulus-agreement baseline) |
 | **Fig 8** | Refinement tradeoff (dual-axis: cosine sim ↑ vs retrieval ↓) |
 
 ## Style Configuration

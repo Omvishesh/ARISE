@@ -10,7 +10,8 @@ original brain signals. This is the core research question:
 For each generated image, we:
 1. Classify its emotion via CLIP (same method as Phase 3)
 2. Compare with the brain emotion from the EEG trial (Phase 2)
-3. Measure alignment accuracy and compare to human baseline (Phase 4: 42%)
+3. Measure alignment accuracy and compare to the stimulus-agreement baseline (Phase 4: 42%,
+   an automatic CLIP-based agreement measure — not a human-subject study)
 
 We evaluate all three generation approaches + the baseline.
 
@@ -215,7 +216,7 @@ def main():
     # Load baseline
     with open(BASELINE_PATH) as f:
         baseline = json.load(f)
-    print(f"Human baseline: accuracy={baseline['overall_accuracy']:.1%}, "
+    print(f"Stimulus-agreement baseline: accuracy={baseline['overall_accuracy']:.1%}, "
           f"macro_F1={baseline['macro_f1']:.4f}")
 
     # Load CLIP
@@ -376,7 +377,7 @@ def main():
             row = gen_brain_cm[i]
             print(f"    {row_label:>8}: {row[0]:>6} {row[1]:>6} {row[2]:>6}")
 
-        # 2. True-class reference vs Brain (should approximate human baseline)
+        # 2. True-class reference vs Brain (should approximate the stimulus-agreement baseline)
         if true_gen_labels:
             true_arr = np.array(true_gen_labels[:n])
             true_brain_acc = accuracy_score(brain_arr[:len(true_arr)], true_arr)
@@ -422,12 +423,12 @@ def main():
     print(f"\n{'='*70}")
     print("SUMMARY — Emotion Alignment Comparison")
     print(f"{'='*70}")
-    print(f"\n  Human baseline (Phase 4):  Acc={baseline['overall_accuracy']:.1%}, "
+    print(f"\n  Stimulus-agreement baseline (Phase 4):  Acc={baseline['overall_accuracy']:.1%}, "
           f"F1={baseline['macro_f1']:.4f}")
 
     print(f"\n  {'Approach':<25} {'Acc':>8} {'F1':>8} {'Trials':>8}")
     print(f"  {'-'*25} {'-'*8} {'-'*8} {'-'*8}")
-    print(f"  {'Human baseline':<25} {baseline['overall_accuracy']:>7.1%} "
+    print(f"  {'Stimulus-agree. baseline':<25} {baseline['overall_accuracy']:>7.1%} "
           f"{baseline['macro_f1']:>8.4f} {baseline['n_matched_trials']:>8}")
 
     for name, res in all_results.items():

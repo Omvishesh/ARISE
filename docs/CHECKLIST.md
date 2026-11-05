@@ -20,7 +20,7 @@
 - [x] **Phase 1** — Train SEED-IV emotion classifier → `checkpoints/eeg_emotion_classifier_62ch.pt` (LOSO: 68.06% ± 7.03%)
 - [x] **Phase 2** — Label EEG-ImageNet with brain emotion → `eeg_imagenet_emotions.json` (63,850 trials: ~47% Neutral, ~28% Negative, ~25% Positive)
 - [x] **Phase 3** — Label stimulus images with CLIP emotion → `image_stimulus_labels.json` (3,504 images: 11.8% Pos, 83.9% Neu, 4.3% Neg)
-- [x] **Phase 4** — Calculate human baseline → `baseline_alignment_results.json` (Acc=42.0%, Macro F1=0.2726)
+- [x] **Phase 4** — Calculate stimulus-agreement baseline → `baseline_alignment_results.json` (Acc=42.0%, Macro F1=0.2726)
 - [x] **Phase 5** — Train EEG-to-CLIP encoder (per-subject, faithful ATM architecture)
   - Architecture: EEGAttention(nhead=1) → subject_wise_linear → EEGNetv4 → ResidualProjection
   - Per-subject training (16 separate models, 40 epochs each, batch=512, lr=3e-4)
@@ -45,7 +45,7 @@
 - [x] **Phase 8** — Emotion Alignment Evaluation
   - Evaluates whether generated images preserve brain emotional content
   - CLIP zero-shot emotion classification on generated images vs brain emotion labels
-  - **Best result (Approach 2): Acc=42.5%, F1=0.3039 — matches human baseline (42.0%, 0.2726)**
+  - **Best result (Approach 2): Acc=42.5%, F1=0.3039 — matches stimulus-agreement baseline (42.0%, 0.2726)**
   - Baseline text-prompt: Acc=40.0%, F1=0.2844
   - Retrieval img2img: Acc=32.5%, F1=0.1899 (biased toward neutral)
   - True-class SD references: Acc=55.0%, F1=0.3788 (upper bound)
@@ -67,7 +67,7 @@
 | 7a | `s7a_approach1_ipadapter.py` | Done — IP-Adapter with projected embeddings (failed) |
 | 7b | `s7b_approach2_weighted.py` | Done — Weighted multi-class prompts, best emotion alignment |
 | 7c | `s7c_approach3_retrieval.py` | Done — Retrieval img2img, best class accuracy (15.0%) |
-| 8 | `s8_emotion_alignment_eval.py` | Done — Emotion alignment: 42.5% acc, matches human baseline |
+| 8 | `s8_emotion_alignment_eval.py` | Done — Emotion alignment: 42.5% acc, matches stimulus-agreement baseline |
 
 ## Environment
 

@@ -80,7 +80,7 @@ Calculate how often the subject's brain emotion matches the image's inherent emo
 
 - Compare `data/eeg_imagenet_emotions.json` vs `data/image_stimulus_labels.json`
 - Generate a **confusion matrix** and an **overall accuracy score**
-- 🎯 **Goal:** Establish the human physiological baseline (e.g., *"Humans align with image emotion 65% of the time"*) — the benchmark the generative AI must meet or exceed
+- 🎯 **Goal:** Establish the stimulus-level automatic brain–image emotion agreement baseline (an automatic, CLIP-based agreement measure between brain-derived and stimulus-derived emotion labels — **not** a human-rater study) — the benchmark the generative AI must meet or exceed
 
 ---
 
@@ -118,7 +118,7 @@ Mathematically prove the generated image retains the emotional weight of the ori
 2. Compare against **Brain Emotion** from Phase 2
 3. Calculate **Accuracy / F1-Score** of emotional alignment
 
-> ✅ **Success Criterion:** If the alignment score meets or exceeds the Phase 4 human baseline, the architecture is a proven success.
+> ✅ **Success Criterion:** If the alignment score meets or exceeds the Phase 4 stimulus-agreement baseline, the architecture is a proven success. (As of the SIGGRAPH Asia 2026 review cycle, this has **not** held up cross-subject with statistical confidence — see `docs/CHECKLIST_V2.md` Phase 13.)
 
 ---
 
@@ -185,9 +185,9 @@ pip install torch torchvision transformers scipy mne numpy tqdm Pillow scikit-le
 
 | Metric | Source | Description |
 |---|---|---|
-| Brain Emotion Accuracy | Phase 2 vs Phase 4 | Human physiological baseline alignment |
+| Brain Emotion Accuracy | Phase 2 vs Phase 4 | Stimulus-agreement baseline alignment (automatic, CLIP-based — not a human study) |
 | Generated Image Emotion F1 | Phase 7 | AI emotional alignment score |
-| **Pass Condition** | Phase 7 ≥ Phase 4 | AI matches or exceeds human baseline |
+| **Pass Condition** | Phase 7 ≥ Phase 4 | AI matches or exceeds the stimulus-agreement baseline |
 
 ---
 

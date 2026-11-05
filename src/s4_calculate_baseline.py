@@ -2,8 +2,9 @@
 Phase 4 — Baseline Alignment Analysis
 Calculate how often the subject's brain emotion matches the stimulus image's emotion.
 
-This establishes the human physiological baseline — the benchmark the generative AI
-must meet or exceed in Phase 7.
+This establishes the stimulus-level automatic brain-image emotion agreement baseline
+(an automatic, CLIP-based agreement measure — not a human-subject study) — the benchmark
+the generative AI must meet or exceed in Phase 7.
 
 Input:  eeg_imagenet_emotions.json (Phase 2), image_stimulus_labels.json (Phase 3)
 Output: Console report with confusion matrix, accuracy, per-class F1, per-subject breakdown
@@ -80,7 +81,7 @@ def main():
     weighted_f1 = f1_score(image_labels, brain_labels, average="weighted")
 
     print(f"\n{'='*60}")
-    print(f"HUMAN PHYSIOLOGICAL BASELINE")
+    print(f"STIMULUS-AGREEMENT BASELINE (automatic, not a human study)")
     print(f"{'='*60}")
     print(f"\nQuestion: How often does the brain's emotional response")
     print(f"          match the image's inherent emotional content?")

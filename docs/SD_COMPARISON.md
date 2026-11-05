@@ -61,14 +61,14 @@
 
 The core research question: does the generated image preserve the brain's emotional state?
 
-| Approach | Emotion Acc | Macro F1 | vs Human Baseline |
+| Approach | Emotion Acc | Macro F1 | vs Stimulus-Agreement Baseline |
 |----------|------------|----------|-------------------|
-| **Human baseline (Phase 4)** | **42.0%** | **0.2726** | — |
+| **Stimulus-agreement baseline (Phase 4)** | **42.0%** | **0.2726** | — |
 | Baseline (text prompt) | 40.0% | 0.2844 | -2.0% acc |
 | **2 — Weighted prompt** | **42.5%** | **0.3039** | **+0.5% acc, +0.03 F1** |
 | 3 — Retrieval img2img | 32.5% | 0.1899 | -9.5% acc |
 | True-class SD reference | 55.0% | 0.3788 | Upper bound |
 
-**Key finding:** Approach 2 (weighted multi-class prompts) **matches and slightly exceeds the human physiological baseline** for emotion alignment. The generated images preserve the brain's emotional content at the same level as the original stimulus images.
+**Key finding:** Approach 2 (weighted multi-class prompts) **matches and slightly exceeds the stimulus-agreement baseline** for emotion alignment. The generated images preserve the brain's emotional content at the same level as the original stimulus images.
 
 **Recommendation:** Use **Approach 2** for emotion-focused evaluation (publication main result) and **Approach 3** for class-focused evaluation.

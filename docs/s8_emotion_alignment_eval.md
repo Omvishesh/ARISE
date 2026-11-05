@@ -20,7 +20,7 @@ The core evaluation script. For each generated image, classifies its emotion via
 - `generated_images/sd_approach3_retrieval/` — retrieval approach
 - `eeg_imagenet_emotions.json` — brain emotions (Phase 2)
 - `image_stimulus_labels.json` — original image emotions (Phase 3)
-- `baseline_alignment_results.json` — human baseline (Phase 4)
+- `baseline_alignment_results.json` — stimulus-agreement baseline (Phase 4)
 
 ## Output
 - `emotion_alignment_results.json` — accuracy, F1, confusion matrices, per-trial details
@@ -37,7 +37,7 @@ The core evaluation script. For each generated image, classifies its emotion via
 2. Look up the brain emotion for that trial (from Phase 2)
 3. Compute accuracy (brain emotion == generated image emotion)
 4. Compute macro F1, confusion matrix, per-emotion accuracy
-5. Compare against human baseline (42.0%)
+5. Compare against stimulus-agreement baseline (42.0%)
 
 ## Key Design Decisions
 

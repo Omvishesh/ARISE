@@ -29,20 +29,27 @@ Headline result (52.5% emotion accuracy) is from **Subject 8, 40 trials only**. 
 
 ## 3. Add ablations to diagnose what the ERN is actually doing
 
-- [ ] Add a control: replace ERN-refined embeddings with **random same-class CLIP embeddings** — if accuracy doesn't drop much, ERN may just be regressing to class prototypes rather than preserving subject-specific neural signal.
-- [ ] Add a control: **averaged class-centroid embeddings** vs. actual per-trial refined embeddings — same purpose.
-- [ ] Add a control: **nearest-training-image embeddings** as conditioning input, for comparison.
-- [ ] Check whether the emotion classifier is biased toward specific ImageNet categories (run classifier on generated images grouped by class, check for skew).
+- [x] Add a control: replace ERN-refined embeddings with **random same-class CLIP embeddings** — if accuracy doesn't drop much, ERN may just be regressing to class prototypes rather than preserving subject-specific neural signal.
+- [x] Add a control: **averaged class-centroid embeddings** vs. actual per-trial refined embeddings — same purpose.
+- [x] Add a control: **nearest-training-image embeddings** as conditioning input, for comparison.
+  - **Done (2026-10-06):** `src/s11_ern_ablation_controls.py`, Subject 8 only (40 trials/condition). Mixed result: REFINED (45.0% emo acc) beats random_class/class_centroid (both 35.0%) — evidence against pure class-prototype regression — but is statistically tied with nearest_real (40.0%) at far lower class accuracy (7.5% vs 55%). n=40/single-subject, not yet scaled to all 16 or significance-tested. See `docs/CHECKLIST_V2.md` Phase 11.
+  - **Extended + corrected (2026-10-22):** added shuffled_refined, random_gaussian, and true_image (upper bound) controls, plus Cohen's κ and McNemar. Pure noise scores 52.5%; every condition including true_image is at chance (κ ≈ 0); no control differs from REFINED (p ≥ 0.42). The 2026-10-06 "beyond class identity" reading is withdrawn. See Phase 11 and Phase 13b.
+- [x] Check whether the emotion classifier is biased toward specific ImageNet categories (run classifier on generated images grouped by class, check for skew).
+  - **Done (2026-10-06):** `src/s12_classifier_bias_check.py`, all 640 V2b images. Per-class skew is minimal (1/20 classes >=80%) — but found a bigger issue instead: the classifier is near-uniformly Neutral-biased (64.4% Neutral, only 2.5% Negative pooled across all classes), matching the same bias already present in the real-image classification (s3) that produced the 42.0% baseline (83.9% Neutral there). Baked into both sides of the central comparison, not invalidating it, but a real limitation to state explicitly. See `docs/CHECKLIST_V2.md` Phase 12.
 
 ## 4. Add standard reconstruction metrics (code, not new training)
 
-- [ ] Compute **CLIP similarity** between generated and stimulus images across all subjects/trials (reuse existing generated images).
+- [x] Compute **CLIP similarity** between generated and stimulus images across all subjects/trials (reuse existing generated images).
+  - **Done (2026-10-23):** `src/s14_clip_similarity.py`, V2b all 16 subjects (V2a images no longer on disk). CLIP 2-way 58.6% ± 3.5% (chance 50%, p=7e-8; noise floor 51.9%, true-image ceiling 98.4%). See `docs/CHECKLIST_V2.md` Phase 14.
 - [ ] Compute **LPIPS** and/or **FID** alongside emotion metrics — currently only emotion accuracy is reported, no standard semantic reconstruction quality metric.
-- [ ] Add confidence intervals / significance tests (e.g. bootstrap or permutation test) on accuracy comparisons — current n=40 comparisons (52.5% vs 47.5% vs 42.0%) aren't statistically validated.
+- [x] Add confidence intervals / significance tests (e.g. bootstrap or permutation test) on accuracy comparisons — current n=40 comparisons (52.5% vs 47.5% vs 42.0%) aren't statistically validated.
+  - **Done (2026-10-18):** `src/s13_significance_tests.py`. **Major finding, both directions:** (1) cross-subject, both V2a (35.94%) and V2b (35.16%) are *statistically significantly below* the 42.0% baseline (bootstrap 95% CI excludes baseline; t-test/Wilcoxon p<0.02 both). (2) At Subject 8 (n=40), none of the 5 approaches — including the headline 52.5% — differ significantly from baseline (all p>0.2) or from each other (pairwise McNemar p=0.14-0.80). The headline number is not statistically established; the cross-subject underperformance now is. See `docs/CHECKLIST_V2.md` Phase 13.
+  - **Reinterpreted (2026-10-22):** `src/s13b_chance_corrected_agreement.py` — the baseline is exactly chance (κ=0.0004) and so is V2b cross-subject (κ=−0.004); the "below baseline" gap is a label-distribution artifact, not worse emotion preservation. See Phase 13b.
 
 ## 5. Fix the internal numerical inconsistency
 
-- [ ] Reconcile the two reported cosine similarity numbers (0.045 vs 0.142) — check which experimental stage/config each came from, correct wherever the wrong one was reported, and confirm all downstream tables/figures use the corrected number.
+- [x] Reconcile the two reported cosine similarity numbers (0.045 vs 0.142) — check which experimental stage/config each came from, correct wherever the wrong one was reported, and confirm all downstream tables/figures use the corrected number.
+  - **Done (verified 2026-10-21):** these are two different metrics, not an error — 0.045/0.087 is the original `s5` encoder's held-out generalization cosine sim (mean/best-subject), 0.142→0.695 is the `s5e` refinement-net's all-trials cosine sim. Every table in `docs/CHECKLIST_V2.md`, `docs/PIPELINE_SUMMARY.md`, `docs/DOCUMENTATION.md`, `docs/s5_train_clip_alignment.md` already tags each number with "(held-out generalization)" or "(refinement-net, all trials)" consistently — confirmed via grep, no stray unlabeled values remain. Checkbox was just never ticked.
 
 ## 6. Stretch goal — external baseline comparison
 

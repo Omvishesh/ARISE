@@ -209,7 +209,7 @@ A GAN has a Generator (creates fake images) and Discriminator (detects fakes). T
 **What it does:** Instead of picking one class, blends top-5 most likely classes in a weighted prompt.
 
 **Example prompt:** "(shark:0.4) (ray:0.3) (dolphin:0.2) (whale:0.05) (seal:0.05)"
-**Result:** 42.5% emotion alignment (matches human baseline), 7.5% class accuracy
+**Result:** 42.5% emotion alignment (matches stimulus-agreement baseline), 7.5% class accuracy
 
 ---
 
@@ -257,7 +257,7 @@ Brain signal -> Original encoder -> Refinement net
 ```
 
 **Result:**
-- Emotion Accuracy: **52.5%** (best of all approaches, beats human baseline by 10.5pp)
+- Emotion Accuracy: **52.5%** (best of all approaches, beats stimulus-agreement baseline by 10.5pp)
 - CLIP Visual Top-1: 2.5% (worst class accuracy — captures mood but not specific objects)
 
 **Why V2b wins on emotion but loses on class:**
@@ -283,12 +283,12 @@ For each generated image: CLIP classifies its emotion -> compare with brain emot
 
 **Complete Results (Subject 8, 40 trials):**
 
-| Approach | Emotion Acc | vs Human Baseline |
+| Approach | Emotion Acc | vs Stimulus-Agreement Baseline |
 |----------|-------------|-------------------|
 | V2b IP-Adapter | **52.5%** | **+10.5pp** |
 | V2a Refined Prompt | 47.5% | +5.5pp |
 | V1 Weighted | 42.5% | +0.5pp |
-| Human baseline | 42.0% | -- |
+| Stimulus-agreement baseline | 42.0% | -- |
 | V1 Baseline | 40.0% | -2.0pp |
 | V1 Retrieval | 32.5% | -9.5pp |
 
@@ -366,7 +366,7 @@ For each generated image: CLIP classifies its emotion -> compare with brain emot
 | 1 | s1_train_seed_classifier.py | Train emotion classifier | 68% accuracy |
 | 2 | s2_label_eeg_imagenet.py | Label EEG with emotion | 63,850 trials labeled |
 | 3 | s3_label_images_clip.py | Label images with emotion | 3,504 images labeled |
-| 4 | s4_calculate_baseline.py | Human baseline | **42.0% baseline** |
+| 4 | s4_calculate_baseline.py | Stimulus-agreement baseline | **42.0% baseline** |
 | 5 | s5_train_clip_alignment.py | EEG-to-CLIP encoder | 16% Top-1, cos (held-out)=0.087 |
 | 5d | s5d_train_atm_with_classification.py | Encoder + classification (exp.) | 16.86% Top-1, but hurts emotion |
 | 5e | s5e_train_diffusion_prior.py | **Embedding refinement** | **cos (refinement-net, all trials): 0.142->0.673 (+373%)** |

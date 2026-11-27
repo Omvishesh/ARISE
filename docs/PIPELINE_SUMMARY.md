@@ -233,7 +233,7 @@ Refines the encoder's noisy output toward the true CLIP embedding.
     Loss: 1.0*MSE + 0.5*CosineDistance + 0.3*InfoNCE
     300 max epochs, batch=256, lr=1e-4, patience=40
 
-  Result (16 subjects): CosSim (refinement-net, all trials) 0.142 +/- 0.029 → 0.673 +/- 0.012 (+373%)
+  Result (16 subjects): CosSim (refinement-net, all trials) 0.142 +/- 0.029 → 0.673 +/- 0.012 (+373%) *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)*
   Inference: Single forward pass (no iterative sampling)
   Checkpoints: checkpoints/diffusion_prior_sub{0-15}.pt
 ```
@@ -303,7 +303,7 @@ Can the system identify which image was viewed from brain signals?
   Task: Given EEG, find the correct image
 
   Results (16 subjects, original encoder):
-  ├── Top-1:  41.0% +/- 11.2%  (chance=0.5%)
+  ├── Top-1:  41.0% +/- 11.2% [⚠ train-set leakage; held-out 2.7%, CHECKLIST_V2 Phase 16]  (chance=0.5%)
   ├── Top-5:  64.0% +/- 11.7%
   ├── 2-way:  92.7%
   ├── 10-way: 75.3%
@@ -358,8 +358,8 @@ Generates and evaluates images for all 16 subjects.
 | Metric | Value |
 |--------|-------|
 | Emotion Accuracy | 35.9% +/- 7.3% |
-| Retrieval Top-1 (200-way) | 41.0% +/- 11.2% |
-| Refinement CosSim (all trials) | 0.142 → 0.673 (+373%) |
+| Retrieval Top-1 (200-way) | 41.0% +/- 11.2% [⚠ train-set leakage; held-out 2.7%, CHECKLIST_V2 Phase 16] |
+| Refinement CosSim (all trials) | 0.142 → 0.673 (+373%) *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)* |
 | CLIP Class Accuracy | 8.3% +/- 4.8% |
 
 ---

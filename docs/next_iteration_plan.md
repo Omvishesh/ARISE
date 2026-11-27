@@ -41,7 +41,8 @@ Headline result (52.5% emotion accuracy) is from **Subject 8, 40 trials only**. 
 
 - [x] Compute **CLIP similarity** between generated and stimulus images across all subjects/trials (reuse existing generated images).
   - **Done (2026-10-23):** `src/s14_clip_similarity.py`, V2b all 16 subjects (V2a images no longer on disk). CLIP 2-way 58.6% ± 3.5% (chance 50%, p=7e-8; noise floor 51.9%, true-image ceiling 98.4%). See `docs/CHECKLIST_V2.md` Phase 14.
-- [ ] Compute **LPIPS** and/or **FID** alongside emotion metrics — currently only emotion accuracy is reported, no standard semantic reconstruction quality metric.
+- [x] Compute **LPIPS** and/or **FID** alongside emotion metrics — currently only emotion accuracy is reported, no standard semantic reconstruction quality metric.
+  - **Done (2026-11-05):** `src/s17_lpips_fid.py`, V2b all 16 subjects. LPIPS 2-way 54.0% (p=2e-4), PixCorr ≈ 0, FID 149.3 (real-vs-real reference 60.1). 18/20 generation classes (2 aren't in ILSVRC-1k). See `docs/CHECKLIST_V2.md` Phase 17.
 - [x] Add confidence intervals / significance tests (e.g. bootstrap or permutation test) on accuracy comparisons — current n=40 comparisons (52.5% vs 47.5% vs 42.0%) aren't statistically validated.
   - **Done (2026-10-18):** `src/s13_significance_tests.py`. **Major finding, both directions:** (1) cross-subject, both V2a (35.94%) and V2b (35.16%) are *statistically significantly below* the 42.0% baseline (bootstrap 95% CI excludes baseline; t-test/Wilcoxon p<0.02 both). (2) At Subject 8 (n=40), none of the 5 approaches — including the headline 52.5% — differ significantly from baseline (all p>0.2) or from each other (pairwise McNemar p=0.14-0.80). The headline number is not statistically established; the cross-subject underperformance now is. See `docs/CHECKLIST_V2.md` Phase 13.
   - **Reinterpreted (2026-10-22):** `src/s13b_chance_corrected_agreement.py` — the baseline is exactly chance (κ=0.0004) and so is V2b cross-subject (κ=−0.004); the "below baseline" gap is a label-distribution artifact, not worse emotion preservation. See Phase 13b.
@@ -53,7 +54,8 @@ Headline result (52.5% emotion accuracy) is from **Subject 8, 40 trials only**. 
 
 ## 6. Stretch goal — external baseline comparison
 
-- [ ] If time allows, run the public code for the NeurIPS 2024 "Visual Decoding and Reconstruction via EEG Embeddings with Guided Diffusion" baseline (repo: `ncclab-sustech/EEGImagedecode`) on the same data/metrics for a direct comparison — this is the closest concurrent work and reviewers want to see how ARISE stacks up against it directly.
+- [x] If time allows, run the public code for the NeurIPS 2024 "Visual Decoding and Reconstruction via EEG Embeddings with Guided Diffusion" baseline (repo: `ncclab-sustech/EEGImagedecode`) on the same data/metrics for a direct comparison — this is the closest concurrent work and reviewers want to see how ARISE stacks up against it directly.
+  - **Done for the encoder (2026-11-05):** `src/s16_external_baseline_atms.py`. Official ATM-S vs. ARISE s5 on the same held-out split and same test: comparable (2-way 64.0% vs 66.6%). Also found the s9 41% top-1 was train-set leakage (held-out 2.7%). Their generation stage is not yet run (needs ViT-H/14 embeddings from pixels). See `docs/CHECKLIST_V2.md` Phase 16.
 
 ---
 

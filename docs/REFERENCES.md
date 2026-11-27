@@ -79,8 +79,8 @@ Papers reviewed during development, organized by relevance to our pipeline.
 | 1 | ATM | EEGAttention+EEGNetv4 | InfoNCE | — | 26.13% | — | THINGS-EEG2 |
 | 4 | IJCAI DWT | DWT+spatial-freq | InfoNCE+MSE+clustering | — | ~28% | — | THINGS-EEG2 |
 | 6 | NECOMIMI | NERV dual-pathway | InfoNCE | Diffusion prior+IP-Adapter+SDXL | 27.9% | — | THINGS-EEG2 |
-| — | **Ours V2a** | ATM+RefinementNet | InfoNCE→MSE+Cos+InfoNCE | Refined weighted prompt→SD 1.5 | 41.0% ± 11.2% | **47.5%** (Sub8) / **35.9%±7.3%** (16-sub) | EEG-ImageNet |
-| — | **Ours V2b** | ATM+RefinementNet | InfoNCE→MSE+Cos+InfoNCE | Refined→IP-Adapter→SD 1.5 | 41.0% ± 11.2% | **52.5%** (Sub8) | EEG-ImageNet |
+| — | **Ours V2a** | ATM+RefinementNet | InfoNCE→MSE+Cos+InfoNCE | Refined weighted prompt→SD 1.5 | ~~41.0% ± 11.2%~~ 2.7% ± 1.5% held-out (Phase 16) | **47.5%** (Sub8) / **35.9%±7.3%** (16-sub) | EEG-ImageNet |
+| — | **Ours V2b** | ATM+RefinementNet | InfoNCE→MSE+Cos+InfoNCE | Refined→IP-Adapter→SD 1.5 | ~~41.0% ± 11.2%~~ 2.7% ± 1.5% held-out (Phase 16) | **52.5%** (Sub8) | EEG-ImageNet |
 
 ---
 

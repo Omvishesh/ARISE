@@ -85,9 +85,9 @@ ever touching the consolidation/rehearsal days at the end (Nov 9–14), which ar
 |---|---|---|
 | 6 | Oct 26 | Attempt to source raw JPEGs for the ~80 synsets referenced in the EEG-ImageNet trials (full-ImageNet mirrors/torrents, since filenames are outside the 1000-class ILSVRC set). |
 | 7 | Oct 27 | Continue sourcing if needed. **Hard stop at end of today for a go/no-go call** — this is a 2-day time-box, not open-ended. |
-| 8 | Oct 28 | **Decision point.** If images obtained: verify filename matching against `clip_image_embeddings.pt` keys, spot-check a few. If not obtained: write up the blocker in `docs/CHECKLIST_V2.md` (licensing/availability, not a methods failure) and move LPIPS/FID to "future work" in the deck — do not let this slip into Block C. |
+| 8 | Oct 28 | **Decision point.** If images obtained: verify filename matching against `clip_image_embeddings.pt` keys, spot-check a few. If not obtained: write up the blocker in `docs/CHECKLIST_V2.md` (licensing/availability, not a methods failure) and move LPIPS/FID to "future work" in the deck — do not let this slip into Block C. | — **Resolved 2026-11-05:** images obtained via Kaggle (ILSVRC-2012 train). 66/80 synsets, and 18/20 generation classes, available; filename match verified by CLIP embedding (cos 0.9999). |
 | 9 | Oct 29 | If unblocked: implement LPIPS (paired generated-vs-stimulus) across available subjects. If blocked: start Block C early (buffer gained). |
-| 10 | Oct 30 | If unblocked: implement FID (distributional, Inception features) over the generated-image set vs. real-image set. If blocked: continue Block C. |
+| 10 | Oct 30 | If unblocked: implement FID (distributional, Inception features) over the generated-image set vs. real-image set. If blocked: continue Block C. | — **Done 2026-11-05 (with Day 9):** `s17` LPIPS/PixCorr/FID, Phase 17. |
 | 11 | Oct 31 | **Checkpoint/buffer.** Absorb slippage. Update `next_iteration_plan.md` item 4 fully (checked, or checked-with-documented-limitation). |
 
 ### Block C — RQ1 preliminary seed (Days 12–15, Nov 1–4)
@@ -109,21 +109,21 @@ presentation, not a finished one).
 | Day | Date | Task |
 |---|---|---|
 | 16 | Nov 5 | Clone/set up `ncclab-sustech/EEGImagedecode` (NeurIPS 2024), check its data/dependency requirements against what we have. | — **Status (2026-11-05):** the repo moved to `ncclab-sustech/EEG_Image_decode` (cloned to `../external/`, MIT). Its generation pipeline needs ViT-H/14 embeddings of the stimulus pixels, so it's blocked on the same ImageNet decision as Block B. Its ATM-S encoder hardcodes 63 ch / 250 samples / 1024-d, so it needs small shape adaptations to run on EEG-ImageNet (62 ch, 512-d ViT-B/32). Running external code needs the user's go-ahead (the auto-mode classifier blocked it). Note: ARISE `s5` is itself a reimplementation of ATM. |
-| 17 | Nov 6 | Attempt a run on a comparable subset (same subject/split logic where possible). |
-| 18 | Nov 7 | **Hard stop.** If a real run isn't working, fall back to a clearly-labeled qualitative table citing their reported numbers alongside ours, explicitly marked "not reproduced, cited from paper" — per `plan.md` §13's warning not to compare only headline numbers copied from papers, so this fallback must be framed as a limitation, not a result. |
-| 19 | Nov 8 | **Checkpoint.** Lock final scope for the presentation — everything not done by end of today is explicitly marked "future work," nothing more is attempted. |
+| 17 | Nov 6 | Attempt a run on a comparable subset (same subject/split logic where possible). | — **Done early (2026-11-05):** official ATM-S ran on our exact held-out split (Phase 16). Comparable to ARISE (held-out 2-way 64.0% vs 66.6%). **Side finding:** the s9 41% retrieval top-1 was train-set leakage (held-out 2.7%). The run succeeded, so the Day 18 'cite only' fallback isn't needed for the encoder; their generation stage stays future work. |
+| 18 | Nov 7 | **Hard stop.** If a real run isn't working, fall back to a clearly-labeled qualitative table citing their reported numbers alongside ours, explicitly marked "not reproduced, cited from paper" — per `plan.md` §13's warning not to compare only headline numbers copied from papers, so this fallback must be framed as a limitation, not a result. | — **Not needed:** the real run succeeded (Phase 16). |
+| 19 | Nov 8 | **Checkpoint.** Lock final scope for the presentation — everything not done by end of today is explicitly marked "future work," nothing more is attempted. | — **Done 2026-11-25 (presentation postponed):** scope locked. In: Phases 13b–18 (incl. the held-out refined re-test, Phase 18, and the FID reference). Future work: affect-validated stimuli + human ratings (A2), ΔE(t) validation, RQ2–RQ4, ATM-S generation stage (ViT-H). |
 
 ### Block E — Consolidation and presentation (Days 20–25, Nov 9–14) — protected, not compressible
 
 | Day | Date | Task |
 |---|---|---|
-| 20 | Nov 9 | Build the master experiment matrix (`plan.md` §30 table format) from everything in `docs/CHECKLIST_V2.md` — this becomes the presentation's central table. |
-| 21 | Nov 10 | Build supporting figures/plots (accuracy-vs-baseline with CIs, ERN ablation bar chart, RQ1 trajectory plot, control-suite table). |
-| 22 | Nov 11 | Draft the deck: rejection → what reviewers flagged → what was fixed (P0, with evidence) → honest negative finding (cross-subject underperformance, statistically confirmed) → RQ1 preliminary seed → what's next (RQ2–RQ4, human study). |
-| 23 | Nov 12 | Fill in speaker notes, tighten narrative, cut anything not load-bearing. |
+| 20 | Nov 9 | Build the master experiment matrix (`plan.md` §30 table format) from everything in `docs/CHECKLIST_V2.md` — this becomes the presentation's central table. | — **Done 2026-11-25:** `docs/MASTER_EXPERIMENT_TABLE.md`. |
+| 21 | Nov 10 | Build supporting figures/plots (accuracy-vs-baseline with CIs, ERN ablation bar chart, RQ1 trajectory plot, control-suite table). | — **Done 2026-11-25:** `src/s19_make_figures.py` → `docs/figures/f1–f4` (κ emotion vs. RQ1; content controls CLIP/LPIPS; retrieval held-out vs. train; RQ1 accuracy + valence trajectories). |
+| 22 | Nov 11 | Draft the deck: rejection → what reviewers flagged → what was fixed (P0, with evidence) → honest negative finding (cross-subject underperformance, statistically confirmed) → RQ1 preliminary seed → what's next (RQ2–RQ4, human study). | — **Done 2026-11-25:** 14-slide deck with speaker notes, now kept as Markdown in `docs/MID_DISSERTATION_DECK.md` (18 slides after the 2026-11-27 update; the web version was removed). Placeholders: guide name, date, timeline. |
+| 23 | Nov 12 | Fill in speaker notes, tighten narrative, cut anything not load-bearing. | — **Notes drafted 2026-11-25** with the deck; tightening is left for the user's pass. |
 | 24 | Nov 13 | Full run-through (timed), get feedback if advisor/peer available. |
 | 25 | Nov 14 | Final polish from feedback. Buffer for anything unexpected. |
-| — | Nov 15 | **Presentation.** |
+| — | Nov 15 | **Presentation.** *(Postponed as of 2026-11-25; new date TBD.)* |
 
 ---
 

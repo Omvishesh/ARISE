@@ -22,7 +22,7 @@ Trains a residual correction network that refines noisy EEG encoder embeddings t
 ## Output
 - `checkpoints/diffusion_prior_sub{0-15}.pt` — 16 per-subject refinement networks
 - `diffusion_prior_results.json` — baseline vs refined cosine similarity per subject
-- Mean improvement (refinement-net, all trials): 0.142 → 0.673 cosine similarity (+373%)
+- Mean improvement (refinement-net, all trials): 0.142 → 0.673 cosine similarity (+373%) *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)*
 
 ## Architecture
 
@@ -68,7 +68,7 @@ The parameter α controls how much the network modifies the input vs passing it 
 MSE alone causes mode collapse — the network learns to output a single "average" embedding. The contrastive term pushes different classes apart, maintaining discriminability in the refined space.
 
 **Mode collapse tradeoff:**
-Refinement dramatically helps generation (cos sim ↑) but hurts retrieval (top-1 ↓ from 41% to 19%). The refined embeddings cluster near class centroids, losing the fine-grained per-image distinctions needed for retrieval. This is the paper's key finding.
+Refinement dramatically helps generation (cos sim ↑) but hurts retrieval (top-1 ↓ from 41% to 19%; **⚠ both measured on training trials, see CHECKLIST_V2 Phase 16; held-out top-1 for the original encoder is 2.7%**). The refined embeddings cluster near class centroids, losing the fine-grained per-image distinctions needed for retrieval. This is the paper's key finding.
 
 ## Training Details
 - **Network:** 6 ResBlocks, hidden_dim=1024, ~4.7M params

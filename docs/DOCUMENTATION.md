@@ -134,7 +134,7 @@ The encoder output is noisy — only 0.142 cosine similarity (refinement-net bas
 
 **Output:**
 - Refinement networks: `checkpoints/diffusion_prior_sub{0-15}.pt`
-- Performance: **CosSim (refinement-net, all trials) 0.142 -> 0.673 (+373%)** across all 16 subjects
+- Performance: **CosSim (refinement-net, all trials) 0.142 -> 0.673 (+373%)** across all 16 subjects *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)*
 
 **Architecture:**
 ```
@@ -312,7 +312,7 @@ For each generated image: CLIP classifies its emotion -> compare with brain emot
 3. Check if the closest match is the correct image
 
 **Results (16 subjects, original encoder):**
-- **Top-1: 41.0% +/- 11.2%** (chance = 0.5%)
+- **Top-1: 41.0% +/- 11.2% [⚠ train-set leakage; held-out 2.7%, CHECKLIST_V2 Phase 16]** (chance = 0.5%)
 - Top-5: 64.0% +/- 11.7%
 - 2-way: 92.7% (given 2 choices, picks right one 93% of the time)
 
@@ -369,7 +369,7 @@ For each generated image: CLIP classifies its emotion -> compare with brain emot
 | 4 | s4_calculate_baseline.py | Stimulus-agreement baseline | **42.0% baseline** |
 | 5 | s5_train_clip_alignment.py | EEG-to-CLIP encoder | 16% Top-1, cos (held-out)=0.087 |
 | 5d | s5d_train_atm_with_classification.py | Encoder + classification (exp.) | 16.86% Top-1, but hurts emotion |
-| 5e | s5e_train_diffusion_prior.py | **Embedding refinement** | **cos (refinement-net, all trials): 0.142->0.673 (+373%)** |
+| 5e | s5e_train_diffusion_prior.py | **Embedding refinement** | **cos (refinement-net, all trials): 0.142->0.673 (+373%)** *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)* |
 | 6 | s6_train_gan.py | DiffAug-GAN | 128x128 image generation |
 | 6b | s6b_finetune_gan_eeg.py | GAN fine-tuning | EEG-conditioned generation |
 | 7 | s7_generate_sd.py | V1 baseline generation | 40.0% emotion |
@@ -381,7 +381,7 @@ For each generated image: CLIP classifies its emotion -> compare with brain emot
 | 8 | s8_emotion_alignment_eval.py | V1 emotion eval | Matches baseline |
 | 8b | s8b_eval_refined.py | Full emotion eval | V2b beats baseline by 10.5pp |
 | 8c | s8c_visual_comparison.py | Visual class accuracy + grids | Comparison images |
-| 9 | s9_eval_retrieval.py | Retrieval eval | **41.0% Top-1 (200-way)** |
+| 9 | s9_eval_retrieval.py | Retrieval eval | ~~41.0%~~ leaked → **2.7% held-out Top-1 (200-way)** (Phase 16) |
 | 10 | s10_multi_subject_eval.py | Multi-subject eval | **35.9% emotion (16 subjects)** |
 
 ---

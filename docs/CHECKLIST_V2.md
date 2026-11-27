@@ -99,7 +99,7 @@ V2b (IP-Adapter — best emotion alignment):
   - 300 max epochs, batch=256, lr=1e-4, AdamW, cosine annealing with 10-epoch warmup
   - Early stopping patience=40, converged at epoch 8, stopped at epoch 88
 - **Result (Sub8):** CosSim (refinement-net, all trials) 0.1786 → 0.6954 (+289%)
-- **Result (All 16 subjects):** Mean CosSim (refinement-net, all trials) 0.1424 → 0.6734 (+373%)
+- **Result (All 16 subjects):** Mean CosSim (refinement-net, all trials) 0.1424 → 0.6734 (+373%) *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)*
   - Best: Sub8 (0.6954), Worst: Sub10 (0.6417)
   - Every subject converges to ~0.67-0.70 regardless of baseline
 - **Checkpoints:** `checkpoints/diffusion_prior_sub{0-15}.pt`
@@ -165,11 +165,13 @@ V2b (IP-Adapter — best emotion alignment):
 | `s9_eval_retrieval.py` | v4 | 200 targets, 0 distractors (bug) | Done — inflated numbers |
 | `s9_eval_retrieval.py` | original | 50 targets, 150 distractors (fixed) | **Done** |
 
-**Retrieval Results (pool=200, 50 targets + 150 distractors):**
+**⚠ Corrected 2026-11-05 (Phase 16):** s9 drew its test trials from all of a subject's trials, ~90% of which s5 trained on. On s5's own held-out split, the same encoders score **2.7% ± 1.5% top-1** (chance 0.5%), 66.6% 2-way, vs. 44.7% top-1 on training trials. The numbers below measure memorisation, not decoding, and the 41%→19% refinement comparison was also run on training trials. See Phase 16.
+
+**Retrieval Results (pool=200, 50 targets + 150 distractors) — TRAIN-SET LEAKAGE, see note above:**
 
 | Metric | Original Encoder | Refined Encoder | ATM Paper (THINGS-EEG2) |
 |---|---|---|---|
-| Cosine Sim (refinement-net, all trials) | 0.142 ± 0.029 | **0.673 ± 0.012** | — |
+| Cosine Sim (refinement-net, all trials) | 0.142 ± 0.029 | **0.673 ± 0.012** | — *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)* |
 | Top-1 | **41.0% ± 11.2%** | 19.1% ± 9.3% | 26.1% ± 8.2% |
 | Top-5 | **64.0% ± 11.7%** | 44.9% ± 14.4% | 55.3% ± 10.6% |
 | 2-way | **92.7%** | 86.9% | 94.9% |
@@ -490,6 +492,223 @@ Paired Wilcoxon (15 subjects): transformer vs. smoothed window Δ=+3.6 pts, **p=
 - **Caveats:** Labels are constant within a clip, so window accuracy rewards averaging; there's no moment-to-moment ground truth. ISC shows the trajectory is stimulus-locked, not that it is emotional (the near-zero permuted ISC is suggestive, not proof). 62.7% clip accuracy shouldn't be compared directly with s1's 68.06%, since the features, normalization and evaluation differ.
 
 **Output:** `data/rq1_temporal_results.json`, `data/rq1_temporal_probs.npz`, `data/seed_iv_de_2s_cache.npz`; log `logs/s15_rq1_temporal_seed.log`
+
+---
+
+### Phase 16 — External Baseline: official ATM-S vs. ARISE s5, held-out retrieval (NEW, 2026-11-05)
+
+- **Scripts:** `s16_external_baseline_atms.py` (runner), `s16_atms_official_model.py` (vendored official ATM-S code, MIT, `ncclab-sustech/EEG_Image_decode` @ 49cb3a2). About 45 min on 1 GPU.
+- **Why:** `next_iteration_plan.md` item 6 / `plan.md` P0 #5: a reproduced comparison against Li et al. (NeurIPS 2024), not numbers copied from the paper. Their generation stage needs ViT-H/14 embeddings of the stimulus pixels, so this phase compares the encoder, which is the part both pipelines share.
+- **Method:**
+  - **Split:** s5's own per-subject split, rebuilt exactly (90/10, seeded). Verified by reproducing every s5 checkpoint's saved held-out class top-1, 16/16 exact.
+  - **ARISE:** the existing s5 checkpoints. They were early-stopped on this held-out set (6–40 epochs), which slightly favours ARISE.
+  - **ATM-S:** the official model code with three marked shape changes: 126 samples instead of 250 (EEG-ImageNet is 0.5 s), flatten size 440 instead of 1440, and 512-d output for ViT-B/32 instead of 1024. Trained with the official recipe (AdamW 3e-4, 40 epochs, batch 64, 0.99·image + 0.01·text loss with "This picture is {class}" prompts). The final epoch is used, with no selection.
+  - **Test (identical for both):** 200-way retrieval among 200 held-out images, one trial each, plus N-way and 80-way class top-1. The same test on 200 *training* trials measures memorisation.
+
+**Results (mean over 16 subjects; chance in brackets; all held-out values > chance, Wilcoxon p ≤ 8e-4):**
+
+| Encoder | Split | Top-1 [0.5%] | Top-5 [2.5%] | 2-way [50%] | 10-way [10%] | 50-way [2%] | Class top-1, 80-way [1.25%] |
+|---|---|---|---|---|---|---|---|
+| ARISE s5 | **held-out** | **2.7% ± 1.5** | **10.0%** | **66.6%** | **23.9%** | **7.9%** | **6.9%** |
+| Official ATM-S | **held-out** | 1.9% ± 1.0 | 7.8% | 64.0% | 20.7% | 6.1% | 4.9% |
+| ARISE s5 | train | 44.7% ± 14.0 | 69.4% | 95.9% | 81.0% | 61.3% | — |
+| Official ATM-S | train | 92.0% ± 2.6 | 99.7% | 100% | 99.5% | 97.6% | — |
+
+Paired held-out ARISE − ATM-S (Wilcoxon, 16 subjects): top-1 +0.9 pts (p=0.014), top-5 +2.2 (p=0.011), 2-way +2.7 (p=0.004), 10-way +3.3 (p=0.001), class top-1 +2.0 (p=0.0008).
+
+**Key findings:**
+1. **ARISE's published retrieval number (41.0% top-1, s9) was train-set leakage.** s9 drew test trials from all trials, ~90% of which the encoder trained on. On held-out trials the same encoder gets 2.7% top-1. The training-trial score under the same test (44.7%) matches the published 41.0%. Every doc citing 41% now carries a correction note. The refined-vs-original comparison (41%→19%) was also run on training trials and needs a held-out re-test.
+2. **On EEG-ImageNet, held-out image decoding is weak for both encoders** (2–3% top-1 in 200-way, 64–67% 2-way) but clearly above chance. This is consistent with Phase 14's 58.6% CLIP 2-way for generated images.
+3. **ARISE's reimplemented encoder is at least as good as the official one here,** ahead by small but consistent margins. Part of that edge may come from ARISE's checkpoints being selected on the held-out set and ATM-S being trained with no early stopping: it memorises to 92% train top-1, so the official recipe, tuned for THINGS-EEG with ~16k training images, overfits on 3.1k. The fair reading is "comparable", not "ARISE beats ATM".
+4. **Not compared:** their two-stage generation (diffusion prior + SDXL/IP-Adapter on ViT-H/14). It needs ViT-H/14 embeddings of the training images. The pixels are now being fetched (Block B), so this becomes possible but is out of scope before Nov 15.
+
+**Output:** `data/external_baseline_atms_results.json`, `checkpoints/atms_official_sub{0-15}.pt`, `data/eeg_imagenet_preproc_cache.npz`; log `logs/s16_external_baseline_atms.log`
+
+---
+
+### Phase 17 — Low-level Metrics: LPIPS, PixCorr, FID vs. Real Stimulus Pixels (NEW, 2026-11-05)
+
+- **Script:** `s17_lpips_fid.py` (1 GPU, a few minutes)
+- **Why:** `next_iteration_plan.md` item 4 / `plan.md` P0 #4. This was blocked on raw stimulus JPEGs, which are now fetched from the ILSVRC-2012 train set via Kaggle into `/mnt/zoneA/arise_data/imagenet_stimuli/train`. One file was spot-checked against its cached CLIP embedding (cosine 0.9999). 2 of the 20 generation classes (n01456756, n02112826) aren't in ILSVRC-1k, so their trials are dropped. That leaves 35–36 trials per subject, plus a few downloads that failed and will be retried.
+- **Method:** Same trial→image mapping as s13b/s14. LPIPS (AlexNet, 256 px, center-crop) to the trial's own stimulus vs. the subject's other stimuli, giving an LPIPS 2-way identification (chance 50%). PixCorr is grayscale 425 px, as in MindEye. FID is Inception pool3, computed on all V2b images pooled vs. their stimuli.
+
+**A) V2b, 16 subjects:**
+
+| Metric | Mean ± SD | 95% CI | vs. null |
+|---|---|---|---|
+| LPIPS to own stimulus | 0.732 ± 0.009 | [0.727, 0.736] | — |
+| LPIPS other − own | +0.009 ± 0.006 | [0.006, 0.011] | p = 3e-5 (t) |
+| **LPIPS 2-way** | **54.0% ± 3.3%** | [52.5, 55.6] | p = 2e-4 (t), 1.5e-4 (Wilcoxon) |
+| PixCorr | −0.003 ± 0.020 | [−0.012, 0.007] | p = 0.63, n.s. |
+
+**B) Subject 8 (n=35; true_image n=23):**
+
+| Condition | LPIPS | Other − own | LPIPS 2-way | PixCorr | Wilcoxon p (LPIPS) vs. REFINED |
+|---|---|---|---|---|---|
+| refined (EEG) | 0.725 | +0.015 | 53.9% | −0.007 | — |
+| random_gaussian (floor) | 0.760 | −0.001 | 50.4% | +0.003 | 0.006 |
+| shuffled_refined | 0.748 | −0.003 | 49.9% | −0.004 | 0.078 |
+| random_class *(oracle class)* | 0.704 | +0.035 | 63.4% | +0.034 | 0.13 |
+| class_centroid *(oracle class)* | 0.694 | +0.046 | 68.7% | +0.044 | 0.014 |
+| nearest_real *(oracle class)* | 0.691 | +0.052 | 71.9% | +0.047 | 0.003 |
+| true_image (ceiling) | 0.698 | +0.073 | 77.3% | +0.066 | 0.011 |
+
+**C) FID:** V2b vs. stimuli = **149.3** (n = 570 pairs, 427 unique stimuli). **Real-vs-real reference at the same n = 60.1** (570 other downloaded stimuli not in the eval set; 466/632 of the pool are from the eval synsets, so it's a fair, slightly conservative floor). FID at n≈500 is biased upward, which is why the reference is needed: the generated distribution sits about 2.5× the real-vs-real floor. *(Reference added 2026-11-25. The Kaggle fetch stopped at 1,059 JPEGs, with failures at the end probably from rate limiting; 11 files arrived as `.zip` and are excluded, not extracted.)*
+
+**Key findings:**
+1. **There's a small but significant low-level/perceptual signal:** LPIPS 2-way 54.0%, above chance across subjects. It is weaker than the semantic signal (Phase 14, CLIP 2-way 58.6%).
+2. **There's no pixel-level signal** (PixCorr ≈ 0). This is expected: IP-Adapter conditions on a CLIP embedding and carries no layout or colour information.
+3. **FID 149.3 vs. a 60.1 real-vs-real floor:** the generated images are clearly off-distribution from the stimuli, consistent with 1–2.
+4. **Even the true-image ceiling is far from perfect on LPIPS** (77% 2-way, 0.698 distance). The generator (SD 1.5 + IP-Adapter from a 512-d embedding) limits low-level fidelity, regardless of how good the EEG decoding is. REFINED sits near the noise floor, again well below the class-oracle controls.
+
+**Output:** `data/lpips_fid_results.json`; log `logs/s17_lpips_fid.log`
+### Phase 18 — Held-out Re-test: Original vs. Refined Encoder for Retrieval (NEW, 2026-11-25)
+
+**Script:** `src/s18_refined_heldout_retrieval.py`
+- **Why:** The "two encoders" rule (original `s5` for retrieval, refined `s5e` for generation) rested on s9's top-1 41% → 19%. Phase 16 showed both numbers were on training trials.
+- **Splits:** s5 and s5e use *different* 90/10 splits over the same trial order. s5 uses `randperm(42+sub)` (verified in Phase 16). s5e uses `RandomState(42).permutation`, verified here 16/16 by recomputing each checkpoint's saved `best_val_cos` (within 0.003). So s5e trained on ~90% of s5's held-out trials. Three test pools:
+  - **A (clean):** trials held out from *both* s5 and s5e, 23–43 per subject, n-way within that pool.
+  - **B:** s5's held-out set (200-way). The encoder never saw these trials, but the refiner saw most of them, so B favours the refined embedding.
+  - **C:** training trials (200-way), reproducing the leaked s9 setting.
+
+**Results (mean over 16 subjects, Wilcoxon refined vs. original):**
+
+| Pool | Metric | Original s5 | Refined s5e | Δ | p |
+|---|---|---|---|---|---|
+| A clean | top-1 (~35-way) | 9.5% | 5.9% | −3.5 | 0.028 |
+| A clean | 2-way | **66.0%** | **60.7%** | −5.3 | 1e-4 |
+| A clean | 10-way | 23.1% | 17.2% | −6.0 | 6e-4 |
+| A clean | class top-1 (80-way) | 6.3% | 4.8% | −1.5 | 0.18 |
+| B s5 held-out | top-1 (200-way) | 2.7% | 2.0% | −0.8 | 0.022 |
+| B s5 held-out | 2-way | 66.8% | 62.2% | −4.6 | 4e-4 |
+| B s5 held-out | class top-1 | 7.2% | 4.8% | −2.4 | 0.002 |
+| C train | top-1 (200-way) | 44.2% | 20.9% | −23.3 | 4e-4 |
+| any | mean pairwise cosine between predictions | 0.02 | **0.73** | — | <1e-4 |
+
+**Cosine to target (the s5e headline metric), on s5e's held-out trials:** original 0.143 → refined 0.673. A **constant predictor** that outputs the mean training-image CLIP embedding for every trial scores **0.714 ± 0.003**.
+
+**Key findings:**
+1. **The split rule holds on held-out data.** The refined embedding is worse for retrieval in every pool, including the one that favours it. The 41% → 19% gap was inflated by training-set leakage: the true held-out gap is a few points, but significant.
+2. **The refiner collapses.** Its predictions are nearly identical to each other (pairwise cosine 0.73). Its 0.673 cosine to target is *below* the constant mean-embedding baseline, so **"0.142 → 0.673 (+373%)" doesn't show per-trial improvement** and shouldn't be cited as one. (The docs labelled the figure "all trials", but it is the s5e held-out `best_val_cos`.) All earlier mentions are now annotated.
+3. **Implication for generation:** V2 conditions SD on a near-constant vector plus a small per-trial residual. This is consistent with Phase 11/14: REFINED sits near noise and well below the class-oracle controls. Why refined still looks better for prompt class prediction is not re-tested here.
+
+**Output:** `data/refined_heldout_retrieval_results.json`; log `logs/s18_refined_heldout_retrieval.log`
+
+---
+
+### Phase 20 — RQ1 Robustness (5 seeds) + ΔE(t) Validation with Known Change Points (NEW, 2026-11-25)
+
+- **Script:** `s20_rq1_seeds_splice.py` (1 GPU, ~1 h 50 min)
+- **Why:** Phase 15 was one seed, the Transformer's advantage wasn't significant at clip level, and ΔE(t) had no ground truth (labels are constant within a clip).
+- **Method (accuracy):** Phase 15's setup, unchanged (2 s DE windows, 15-fold LOSO, 32 s causal context), run with 5 seeds per fold. Accuracy is averaged over seeds per subject, then tested with paired Wilcoxon over the 15 subjects. A 5-seed ensemble (mean probabilities) is reported too.
+- **Method (splice test):** for every pair of consecutive clips (A, B) in a held-out subject-session, the last ≤32 windows of A are followed by the first ≤32 of B, and each model runs causally across the cut. That's 660 cuts where the 3-class label changes and 375 where it doesn't, per seed. Every cut has a film change; only the first group has an emotion change. Score: net change D(k) = ‖E(cut−1+k) − E(cut−1)‖. AUC (label-change vs. same-label) per subject, against 0.5 and two paired floors: the permuted-label model, and raw_de (net change of the causal 16-window mean of the DE features, no model).
+
+**Accuracy, 5 seeds (mean over subjects; ± = SD over seeds):**
+
+| Model | Window acc | κ | Clip acc | Clip κ |
+|---|---|---|---|---|
+| permuted (floor) | 33.6% ± 1.2 | 0.000 | 34.9% ± 2.3 | +0.004 |
+| independent | 51.6% ± 0.7 | 0.252 | 61.8% ± 0.9 | 0.407 |
+| smoothed | 57.5% ± 0.9 | 0.337 | 60.0% ± 1.1 | 0.379 |
+| **transformer** | **61.2% ± 0.3** | **0.390** | **64.7% ± 0.8** | **0.449** |
+| transformer, 5-seed ensemble | 62.3% | 0.408 | 66.9% | 0.480 |
+
+Transformer vs. smoothed: window **+3.7 pts, p=0.005** (14/15 subjects, 5/5 seeds); clip **+4.8 pts, p=0.015** (13/15 subjects). Ensembles: window +4.3 (p=0.004), clip +6.5 (p=0.005). Smoothed vs. independent: +5.9 window (p=1e-4) but −1.8 at clip level (p=0.011; 2/15 subjects better). Independent vs. permuted: +18.0 window, +26.9 clip (p=1e-4).
+
+**Splice test, AUC of D(k) at lag 16 (32 s after the cut), mean over 15 subjects:**
+
+| Model | AUC | p vs. 0.5 | Δ vs. permuted (p) | p vs. raw_de | subjects > 0.5 | P(argmax = B's label), pre-cut → lag 16 | A→B crossover |
+|---|---|---|---|---|---|---|---|
+| raw_de (no model) | 0.486 | 0.56 | — | — | 7/15 | — | — |
+| permuted | 0.525 | 0.16 | — | 0.30 | 9/15 | 0.34 → 0.34 | — |
+| independent | 0.541 | 0.035 | +0.016 (0.93) | 0.030 | 11/15 | 0.28 → 0.48 | 1 window |
+| smoothed | 0.577 | 0.004 | +0.052 (0.12) | 0.001 | 13/15 | 0.23 → 0.48 | 12 windows |
+| **transformer** | **0.626** | **2e-4** | **+0.101 (0.003)** | **2e-4** | **14/15** | 0.23 → 0.53 | 11 windows (22 s) |
+
+AUC by lag: the Transformer starts near 0.5 at lag 1 (0.493) and rises steadily (lag 4: 0.522, lag 8: 0.572, lag 16: 0.626).
+
+**Key findings:**
+1. **RQ1's main result holds and is now significant at clip level.** Learned temporal context beats same-context smoothing in every seed and in 14/15 subjects; seed-to-seed SD (0.3 pts) is an order of magnitude below the effect. Plain smoothing helps window accuracy but *hurts* clip accuracy, so the Transformer's gain isn't just averaging.
+2. **ΔE(t) is partly validated.** Only the Transformer's ΔE separates real emotion changes from same-label film cuts beyond both floors. Raw EEG change does not (0.486), so the signal comes from the learned emotion space, not from bigger EEG discontinuities.
+3. **But the response is slow and coarse.** Detection takes ~20–30 s (AUC ≈ 0.5 for the first few windows), the predicted state switches to the new label in only about half the cuts, and AUC 0.63 is modest. That's consistent with a 32 s context and clip-level training labels.
+4. **Speed vs. reliability.** The independent model switches to the new label almost at once (39% of cuts within 2 s vs. 23% for the Transformer), but its ΔE is just as large at same-label cuts, so it detects change poorly. The Transformer trades ~20 s of latency for a change signal that is specific to emotion. Figure: `docs/figures/f5_rq1_splice_delta_e.png`.
+- **Caveats:** a splice is an instantaneous, artificial transition between two films; same-label pairs (e.g. sad → fear) still differ in content and in 4-class emotion. This shows ΔE responds to label-level change beyond a stimulus change. It does *not* show ΔE tracks natural within-clip emotion dynamics: Phase 15's within-clip ΔE ISC stays ≈ 0.
+
+**Output:** `data/rq1_seeds_splice_results.json`, `data/rq1_seeds_probs.npz`, `data/rq1_splice.npz`; log `logs/s20_rq1_seeds_splice.log`
+
+---
+
+### Phase 21 — RQ2 Preliminary: Persistence and Overlap of Decoded States (NEW, 2026-11-25)
+
+- **Script:** `s21_rq2_persistence.py` (CPU, ~1 min; reads s20's saved probabilities)
+- **Why:** `plan.md` §26: how long do decoded emotional states last, how often do they change, and do states overlap?
+- **Method:** per held-out subject and clip, on windows with full context, 5 seeds: dwell time of the argmax state; persistence = dwell ÷ dwell of the same sequence in shuffled time order; transitions per minute; time in the clip's label; onset (first time the argmax holds the label for 5 windows, 10 s); normalized entropy; "mixed" = second state p ≥ 0.30. Validity: inter-subject correlation (ISC) of transition times and of entropy within clip (200 circular shifts), paired over 72 clips against the permuted model.
+
+| Model | Dwell | Persistence | Transitions/min | Time in label | Onset | Entropy | Mixed |
+|---|---|---|---|---|---|---|---|
+| permuted | 4.8 s | 1.15 | 14.2 | 33.5% | 40.9 s (63% never) | 0.96 | 78% |
+| independent | 7.5 s | 1.22 | 11.3 | 52.0% | 27.8 s (34% never) | 0.80 | 48% |
+| smoothed | 54.6 s | 4.15 | 1.2 | 57.6% | 16.0 s (22% never) | 0.89 | 60% |
+| transformer | 44.7 s | 3.37 | 1.9 | 60.6% | 15.5 s (18% never) | 0.39 | 18% |
+
+(Seed SDs are small: dwell ±0.3 s for the Transformer, persistence ±0.08.)
+
+| ISC within clip | Transition timing | vs. permuted (p) | Entropy | vs. permuted (p) |
+|---|---|---|---|---|
+| permuted | **+0.083** (p ≤ 0.005) | — | +0.006 (n.s.) | — |
+| independent | +0.075 (p ≤ 0.005) | −0.008 (0.22) | +0.031 (p ≤ 0.005) | +0.025 (0.026) |
+| smoothed | +0.017 (n.s.) | −0.063 (<1e-4) | **+0.081** (p ≤ 0.005) | **+0.075 (0.007)** |
+| transformer | +0.011 (n.s.) | −0.067 (<1e-4) | +0.034 (p ≤ 0.065) | +0.028 (0.15) |
+
+**Key findings:**
+1. **Persistence is mostly set by the model, not measured.** Dwell time ranges from 5 s to 55 s depending on how much the model smooths. Without smoothing (independent), states last only slightly longer than shuffled order (1.22 vs. 1.15 for the permuted floor, p=0.003), and that floor shows slow EEG drift produces some persistence on its own.
+2. **Transition timing is stimulus-locked but not emotional.** Transitions line up across subjects, but the permuted model matches it best (+0.083): film-driven EEG changes, not emotion changes. Temporal models lose this signal.
+3. **Overlap: one candidate signal.** Moments of uncertainty (high entropy) are shared across subjects above the permuted floor for smoothed (+0.075, p=0.007) and independent (+0.025, p=0.026). Entropy depends on calibration, which differs by model, and "mixed" with a 3-class head can't distinguish co-occurring emotions from uncertainty.
+4. **Onset needs ~15 s after the 32 s context** for temporal models to settle on the clip label, and 18% of clips never do.
+- **Reading:** RQ2 as posed (duration, onset, offset, overlap of emotions) can't be answered from clip-level labels; the descriptive numbers above characterize the *decoders*. It needs continuous ratings (e.g. valence/arousal annotated over time) or a dataset with them; see `plan.md` §26 "Important improvement" and §36.
+
+**Output:** `data/rq2_persistence_results.json`; log `logs/s21_rq2_persistence.log`
+
+---
+
+### Phase 22 — RQ3 Seed: Where the EEG Embedding Points in the Image, and Which Channels Drive It (NEW, 2026-11-27)
+
+- **Script:** `s22_rq3_patch_attribution.py` (1 GPU, ~5 min; no training — uses the s5 encoders on s5's held-out trials)
+- **Why:** `plan.md` §27: which EEG signals contribute to which image regions, tested against controls rather than shown as heatmaps.
+- **Channel order verified first.** EEG-ImageNet's `.pth` files carry no channel names; the project has assumed SEED-IV's 62-channel order since s2. Check on 4,000 trials: inter-electrode distance (standard 10-05 positions) vs. channel signal correlation, r = **−0.90** (1,000 random orders: −0.001 ± 0.025, most extreme −0.10); the most-correlated channel is one of the 4 nearest electrodes for 98% of channels (random ≈ 7%). The assumed order is right, which also supports s2's cross-dataset use of the SEED-IV classifier.
+- **Method (maps):** CLIP ViT-B/32 7×7 patch embeddings in the joint space (MaskCLIP value path); map m_q = cos(q, patch). Queries per trial: the trial's EEG embedding; a *shuffled* EEG embedding (held-out trial of another class, same subject); the subject's mean training-image embedding; the class text ("a photo of a {class}"); the image's own global embedding. Maps are compared after subtracting the mean-query map (Δ_q). Alignment = r(Δ_q, Δ_text) over patches. 1,403 held-out trials whose stimulus is on disk (848 of 3,504 images; 74–100 per subject).
+- **Instrument checks:** recomputed global embeddings match s5's cached targets (cos 0.997); the class text's best patch is closer for the image's own class than for a random class (0.351 vs. 0.231).
+- **Method (channels):** occlude a channel group (set to 0, the per-channel mean after s5's z-scoring) and measure the drop in held-out 200-trial 2-way retrieval and in map alignment, against occluding the same number of random channels (20 draws). Paired Wilcoxon over 16 subjects.
+
+**Map alignment with the class-text map (mean ± SD over 16 subjects):**
+
+| Query | r(Δ_q, Δ_text) |
+|---|---|
+| shuffled EEG (floor) | +0.104 ± 0.056 |
+| **EEG** | **+0.185 ± 0.073** (vs. shuffled +0.081, p=2e-4, 14/16 subjects) |
+| image's own embedding (ceiling) | +0.822 ± 0.013 |
+
+**Channel-group occlusion, held-out 2-way retrieval (baseline ≈ 67%):**
+
+| Group | Channels | Drop | Same-size random | p vs. random |
+|---|---|---|---|---|
+| **occipital** (PO, O, CB) | 12 | **−4.45 pts** | −1.67 | <1e-4 |
+| **parietal** (P) | 9 | **−2.97** | −1.26 | 2e-4 |
+| right posterior | 9 | −3.36 | −1.26 | 1e-4 |
+| left posterior | 9 | −2.15 | −1.26 | 0.008 |
+| temporal | 6 | −1.18 | −0.79 | 0.058 |
+| frontal | 14 | −1.17 | −2.06 | 0.005 (*less* than random) |
+| central | 21 | −2.16 | −3.33 | 0.001 (*less* than random) |
+
+Right vs. left posterior: occluding the right side costs 1.2 pts more (p=0.013, 13/16 subjects). Alignment drops under occlusion are mostly not distinguishable from random (only temporal p=0.016 and left posterior p=0.029, uncorrected).
+
+**Key findings:**
+1. **The encoders read visual cortex.** Retrieval depends on occipital and parietal channels well beyond their share, while frontal and central channels matter less than random ones. This is the expected physiology for image decoding, and a sanity check the project lacked: s5 isn't exploiting frontal artifacts (eye movement, muscle).
+2. **A mild right-hemisphere bias** (13/16 subjects). Plausible (right-lateralized object/scene processing), but single-analysis; treat as a hypothesis.
+3. **EEG moves the image map toward the class's map,** beyond a shuffled EEG (+0.08). As the method notes say, maps are linear in the query, so this shows that the EEG's *semantic* content localizes on the class-relevant patches, not that the EEG carries spatial information of its own. Shuffled EEG is above 0 because any decoded "object-like" vector shifts maps generically.
+- **Still open (part 2):** box mass and pointing game against ILSVRC boxes, and decoding object *location* from EEG (retinotopy). Blocked on `LOC_train_solution.csv` (the stored Kaggle token in `~/.kaggle/kaggle.json` is rejected); the script runs the box test automatically once `BOX_CSV` exists.
+
+**Output:** `data/rq3_patch_attribution_results.json`, `data/rq3_patch_maps.npz`; log `logs/s22_rq3_patch_attribution.log`
 ---
 
 ## All Scripts (complete inventory)
@@ -525,6 +744,13 @@ Paired Wilcoxon (15 subjects): transformer vs. smoothed window Δ=+3.6 pts, **p=
 | `s13c_label_source_diagnostic.py` | Phase 13c: inter-subject reliability of s2 brain labels, s3 CLIP labels vs. Warriner valence norms | **Yes — diagnostic** |
 | `s14_clip_similarity.py` | Phase 14: CLIP cosine + 2-way identification, generated vs. real stimulus (V2b ×16, Sub8 controls) | **Yes — paper metric** |
 | `s15_rq1_temporal_seed.py` | Phase 15: RQ1 seed on SEED-IV: independent vs. smoothed vs. Transformer, ΔE(t), inter-subject correlation | **Yes — RQ1 preliminary** |
+| `s16_external_baseline_atms.py` + `s16_atms_official_model.py` | Phase 16: official ATM-S (vendored, MIT) vs. ARISE s5 on s5's held-out split; exposes s9 train-set leakage | **Yes — external baseline** |
+| `s17_lpips_fid.py` | Phase 17: LPIPS / PixCorr / FID vs. real stimulus pixels (V2b ×16, Sub8 controls) | **Yes — paper metric** |
+| `s18_refined_heldout_retrieval.py` | Phase 18: original vs. refined encoder retrieval on held-out trials; constant-predictor cosine baseline | **Yes — validation** |
+| `s19_make_figures.py` | Presentation/dissertation figures from saved results → `docs/figures/` (no GPU) | Reporting |
+| `s20_rq1_seeds_splice.py` | Phase 20: RQ1 with 5 seeds; ΔE(t) splice test against permuted and raw-feature floors | **Yes — RQ1** |
+| `s21_rq2_persistence.py` | Phase 21: RQ2 dwell / persistence / onset / overlap from s20's probabilities, ISC vs. permuted | **Yes — RQ2 preliminary** |
+| `s22_rq3_patch_attribution.py` | Phase 22: RQ3 seed — CLIP patch maps from EEG embeddings vs. shuffled/mean/text/image queries; channel-group occlusion vs. random; box test when boxes exist | **Yes — RQ3 seed** |
 
 ---
 
@@ -570,7 +796,7 @@ Paired Wilcoxon (15 subjects): transformer vs. smoothed window Δ=+3.6 pts, **p=
 | Emotion Accuracy | **35.9% ± 7.3%** | **35.16% ± 9.58%** |
 | Emotion Macro F1 | 0.264 ± 0.058 | 0.251 ± 0.065 |
 | CLIP Class Accuracy | 8.3% ± 4.8% | 6.72% ± 4.21% |
-| Retrieval Top-1 (original enc) | 41.0% ± 11.2% | — (not re-evaluated, uses same encoder) |
+| Retrieval Top-1 (original enc) | ~~41.0% ± 11.2%~~ leaked; **2.7% ± 1.5% held-out** (Phase 16) | — (not re-evaluated, uses same encoder) |
 | Refinement CosSim (all trials) | 0.673 ± 0.012 | 0.673 ± 0.012 (same refinement nets) |
 
 **Both cross-subject means sit below the 42.0% Phase 4 baseline, and are statistically indistinguishable

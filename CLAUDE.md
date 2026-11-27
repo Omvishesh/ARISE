@@ -51,7 +51,8 @@ s4  compare s2 vs s3 → stimulus-agreement baseline (automatic)  → baseline_a
 s5  per-subject ATM encoder (EEG → CLIP ViT-B/32 space, InfoNCE) → checkpoints/eeg_clip_encoder_sub{0-15}.pt
 s5e Embedding Refinement Net (residual correction on s5 output) → checkpoints/diffusion_prior_sub{0-15}.pt
                                                                     boosts cosine sim (refinement-net, all trials) 0.142→0.673 but HURTS retrieval
-                                                                    (mode collapse) — see "Two encoders" below
+                                                                    (mode collapse; a constant mean-embedding predictor scores 0.714,
+                                                                    Phase 18) — see "Two encoders" below
 s5d ATM + classification aux loss — experimental, NOT used in the active (V2) pipeline
 s6  DiffAug-GAN generator (alternate to SD; less successful)     → checkpoints/diffaug_gan*.pt
 s7* five SD v1.5 generation strategies from the EEG embedding    → generated_images/sd_*/
@@ -72,7 +73,10 @@ the summary docs.
 `s5`'s original encoder and `s5e`'s refined encoder are **not interchangeable** and are used for opposite
 purposes on purpose (confirmed via ablation, see `docs/NEXT_STEPS.md` decision log):
 - **Retrieval (s9)**: use the original `s5` encoder. Refinement collapses embeddings toward a narrow region,
-  destroying the discriminative power retrieval needs (Top-1 41%→19% when refined embeddings are used).
+  destroying the discriminative power retrieval needs. The 41%→19% top-1 was measured on training trials (Phase 16);
+  the held-out re-test (Phase 18, `s18`) confirms it on trials neither s5 nor s5e trained on: 2-way 66.0% → 60.7%
+  (p=1e-4), with refined predictions collapsed (mean pairwise cosine 0.73 vs 0.02). Its 0.673 cosine to target is
+  below a constant mean-embedding predictor (0.714), so don't cite that cosine as an improvement.
 - **Generation/emotion (s7d, s7e, s10)**: use the refined `s5e` embedding. Raw `s5` output is too noisy for
   SD conditioning or prompt class prediction.
 

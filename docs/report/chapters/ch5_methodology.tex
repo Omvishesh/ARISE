@@ -1,0 +1,143 @@
+\chapter{Proposed Methodology}
+\label{ch:method}
+
+\section{Overall framework}
+The framework keeps the ARISE embedding and generation backbone. On top of it, it adds temporal, affective
+and spatial modules and an evaluation layer (Figure~\ref{fig:proposed}, Table~\ref{tab:changes}).
+Components are first developed and tested independently, then integrated.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{proposed_framework.png}
+  \caption{Proposed temporal and spatial extension of the ARISE framework.}
+  \label{fig:proposed}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{What changes from ARISE to the dissertation.}
+  \label{tab:changes}
+  \begin{tabularx}{\textwidth}{@{}l L L@{}}
+    \toprule
+    & ARISE & This dissertation \\
+    \midrule
+    EEG representation & One vector per trial & Sequence of ${\sim}2$\,s windows \\
+    Temporal modelling & None & Causal Transformer over windows \\
+    Emotion output & One label per trial & $P(E_i, t)$: change, persistence, overlap \\
+    Spatial reasoning & Global embedding & EEG $\leftrightarrow$ patch maps, cross-attention \\
+    Time $\times$ space & -- & $A \in \mathbb{R}^{T\times 62\times N}$ \\
+    Evaluation & Raw accuracy & $\kappa$, noise floor, ceiling, held-out and block-aware splits \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Temporal module (O1, O2 $\rightarrow$ RQ1)}
+\label{sec:temporal}
+
+\paragraph{Features.} Raw SEED-IV EEG is cut into non-overlapping 2\,s windows, and differential
+entropy~\cite{duan2013differential} is computed in five frequency bands per channel ($62\times5$). Features
+are computed directly from raw EEG, so the dataset's pre-smoothed features cannot leak temporal
+information, and are z-scored per subject-session.
+
+\paragraph{Models.} All four models see the same windows and are evaluated only where a full context is
+available (Table~\ref{tab:rq1models}).
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{RQ1 models.}
+  \label{tab:rq1models}
+  \begin{tabularx}{\textwidth}{@{}l L@{}}
+    \toprule
+    Model & Description \\
+    \midrule
+    independent & CNN on each window \\
+    smoothed & Independent probabilities averaged causally over the last 16 windows (32\,s) \\
+    transformer & Same CNN blocks followed by a causal Transformer over the last 16 window embeddings,
+                  trained end to end \\
+    permuted & Independent CNN trained with clip labels shuffled within subject-session (floor) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Labels are constant within a clip, so window accuracy rewards averaging. The informative comparison is
+therefore Transformer vs.\ smoothed with the same context.
+
+\paragraph{Change signal and splice test.} $\Delta E(t)$ is computed on the emotion probabilities.
+Because labels are constant within clips, natural change points have no ground truth. We therefore built a
+\emph{splice test}: the end of one clip is joined to the start of the next, giving known cuts where the
+label changes and cuts where it stays the same (every cut also contains a film cut). The score is the net
+change
+\begin{equation}
+  D(k) = \lVert E(c-1+k) - E(c-1) \rVert
+\end{equation}
+for $k$ windows after cut $c$. Separation is measured by AUC per subject and compared against the permuted
+model and against change in the raw DE features (no model).
+
+\section{Affective module (O3 $\rightarrow$ RQ2)}
+From $P(E_i, t)$ for each clip we compute: \emph{dwell time} (mean run length of the most probable state);
+\emph{persistence} (dwell relative to the same sequence with its time order shuffled); \emph{transitions}
+per minute; \emph{onset} (time until the clip's label is held for 10\,s); \emph{normalised entropy}; and
+\emph{overlap} (fraction of windows where the second most probable state exceeds $\theta = 0.3$).
+
+\paragraph{Validity test.} Subjects watched the same clips, so a stimulus-driven measure should correlate
+across subjects over time. This is tested with inter-subject correlation (ISC; leave-one-out, null from
+circular shifts), paired against the permuted-label model. Multi-label and continuous-rating targets will
+replace clip labels once suitable data is available (Chapter~\ref{ch:plan}).
+
+\section{Spatial module (O4 $\rightarrow$ RQ3)}
+\label{sec:spatial}
+
+\paragraph{Channel order verification.} Inter-electrode distance on the standard 10--05 montage
+correlates with inter-channel signal correlation at $r = -0.90$ (random orders $\approx 0$), and a
+channel's most correlated neighbour is a physical neighbour in 98\% of cases.
+
+\paragraph{Channel-group occlusion.} Channels are grouped (frontal 14, central 21, temporal 6, parietal 9,
+occipital 12, left/right posterior 9 each). Each group is set to its mean (0 after z-scoring), and the drop
+in held-out 2-way retrieval is measured and compared with occluding the same number of random channels
+(10 random sets).
+
+\paragraph{Patch maps.} Each stimulus is encoded into $7\times7$ CLIP ViT-B/32 patch embeddings, projected
+MaskCLIP-style~\cite{zhou2022maskclip} (last block's value projection $\to$ output projection $\to$
+post-layer-norm $\to$ visual projection) into the shared CLIP space. A query vector $q$ gives a map
+$m_q(j) = \cos(q, p_j)$. The queries are: the EEG prediction; EEG from a different trial (shuffled); the
+mean EEG prediction; the class-name text embedding; and the image's own embedding (ceiling). Maps are
+compared after subtracting the mean-query map, $\Delta_q = m_q - m_{\text{mean}}$, and alignment is
+$r(\Delta_q, \Delta_{\text{text}})$.
+
+\paragraph{Planned.} An object-location test with ILSVRC bounding boxes (map mass inside the box, the
+pointing game, and decoding object position from EEG), and a learned EEG$\to$patch cross-attention head.
+
+\section{Spatio-temporal module (O5 $\rightarrow$ RQ4)}
+The 0--500\,ms input is divided into 50\,ms bins (11 bins). Each bin is occluded across all channels and
+then within each channel group, and the drops are compared against random-channel controls. This gives a
+time $\times$ channel-group attribution grid. The planned extension adds the image-region axis by
+repeating the map and location tests per time bin, giving $A \in \mathbb{R}^{T\times 62\times N}$.
+
+\section{Integration (O6)}
+The time- and region-aware EEG embeddings are fed to the existing generation path (refinement $\to$
+IP-Adapter $\to$ SD~1.5) and, if feasible, to the ATM-S two-stage generator with ViT-H/14 embeddings. The
+reconstructions are evaluated with the protocol of Chapter~\ref{ch:arise}. The affect branch is replaced by
+validated measures: stimuli with human affect ratings~\cite{kurdi2017oasis,lang2008iaps} and a human rating
+study of the reconstructions.
+
+\section{Implementation}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Implementation details.}
+  \label{tab:impl}
+  \begin{tabularx}{\textwidth}{@{}l L@{}}
+    \toprule
+    Item & Detail \\
+    \midrule
+    Software & Python 3, PyTorch 2.x, HuggingFace Transformers (CLIP ViT-B/32), diffusers (SD~1.5 +
+               IP-Adapter), MNE, SciPy \\
+    Hardware & A single shared GPU \\
+    Encoder training & AdamW, learning rate $3\times10^{-4}$, weight decay $10^{-4}$, 5-epoch warmup then
+                       cosine schedule, batch 512, gradient clipping 1.0, 40 epochs \\
+    Seeds & Fixed seeds; RQ1 repeated with 5 seeds \\
+    Reproducibility & Each experiment is a numbered script (s15--s24) with its configuration at the top
+                      and its results saved as JSON \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

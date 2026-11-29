@@ -1,0 +1,68 @@
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Background}
+Electroencephalography (EEG) measures the electrical activity of cortical populations through scalp
+electrodes. It is far cheaper and more portable than fMRI, and it samples at hundreds to thousands of
+hertz, so it can follow perceptual processing as it unfolds. Its weaknesses are a low signal-to-noise
+ratio, poor spatial resolution, and strong variation between subjects and sessions. Decoding visual
+content from EEG is therefore hard, and it has also been prone to experimental confounds
+(Section~\ref{sec:lit-eval}).
+
+Two developments have changed what EEG decoding can attempt. First, contrastive vision--language models
+such as CLIP~\cite{radford2021clip} supply an image representation that a brain encoder can be aligned
+with, so decoding becomes embedding regression instead of fixed-class classification. Second, diffusion
+models~\cite{rombach2022ldm}, conditioned through adapters such as IP-Adapter~\cite{ye2023ipadapter}, turn
+such an embedding into an image. DreamDiffusion~\cite{bai2024dreamdiffusion} and the ATM framework of
+Li et al.~\cite{li2024visual} showed that this route can work. Separately, affective-computing datasets
+such as DEAP~\cite{koelstra2012deap}, SEED~\cite{zheng2015investigating} and
+SEED-IV~\cite{zheng2019emotionmeter} showed that EEG carries information about emotional state.
+
+\section{Motivation}
+Visual reconstruction and emotion recognition have developed separately. A reconstruction that gets the
+object right but loses the emotional tone of the experience is incomplete for applications such as
+affective brain--computer interfaces or research on memory and imagery. Existing reconstruction systems
+also compress each EEG observation into one vector, and so discard exactly what EEG is good at: time.
+Emotional responses rise, persist, overlap and fade, and visual processing proceeds through stages that
+are each tens of milliseconds long. A framework that resolves the EEG--image relationship in time and in
+image space would be both more informative and more interpretable.
+
+\section{Prior work: ARISE}
+ARISE (Affective Reconstruction of Images from Scalp EEG), developed in Engineering
+Project-II~\cite{vishesh2026arise}, mapped 62-channel EEG into CLIP ViT-B/32 space and generated images
+with Stable Diffusion~1.5 through IP-Adapter. It also compared the brain's decoded emotion with the
+emotion of the generated image. ARISE reported 52.5\% emotion accuracy against a 42\% baseline, an
+embedding-cosine improvement from 0.142 to 0.675, and 41.1\% best-subject retrieval top-1. The work was
+submitted to SIGGRAPH Asia 2026 and was not accepted; the reviewers asked for significance tests,
+standard reconstruction metrics and a reproduced external baseline. Chapter~\ref{ch:arise} re-examines
+each reported number.
+
+\section{Problem statement}
+To develop and evaluate, with controls that a noise input cannot pass, a framework that relates EEG to
+images across \emph{time, emotion, EEG channels and image regions}, extending ARISE beyond a single
+static EEG representation.
+
+\section{Contributions so far}
+\begin{enumerate}
+  \item \textbf{A re-validation protocol for ARISE.} Every number is reported next to chance (Cohen's
+        $\kappa$), a pure-noise floor and a true-image ceiling, measured on held-out trials, with Wilcoxon
+        tests over 16 subjects. It identified three invalid claims and confirmed a weak but real content
+        signal (Chapter~\ref{ch:arise}).
+  \item \textbf{A reproduced external baseline.} The official ATM-S encoder~\cite{li2024visual}, trained on
+        the same split; ARISE is on par with it.
+  \item \textbf{RQ1.} A causal temporal Transformer that improves emotion decoding over same-context
+        smoothing, robust across five seeds and 15 held-out subjects, and a splice test that gives
+        $\Delta E(t)$ known ground truth.
+  \item \textbf{RQ2.} A negative design result: persistence measures from clip-labelled data are set by the
+        decoder, so continuous ratings are required.
+  \item \textbf{RQ3/RQ4 groundwork.} Verification of the EEG-ImageNet channel order from the data;
+        channel-group and time-bin occlusion showing that the encoder reads the visual evoked response;
+        and a check of the block-design confound.
+\end{enumerate}
+
+\section{Organisation of the report}
+Chapter~\ref{ch:litreview} reviews related work. Chapter~\ref{ch:arise} describes ARISE and its
+re-validation. Chapter~\ref{ch:problem} formulates the research gap, questions and objectives.
+Chapter~\ref{ch:method} presents the methodology and Chapter~\ref{ch:setup} the experimental setup and
+evaluation strategy. Chapter~\ref{ch:results} reports preliminary results, Chapter~\ref{ch:plan} gives the
+work plan, and Chapter~\ref{ch:conclusion} concludes.

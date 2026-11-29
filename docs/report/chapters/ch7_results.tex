@@ -1,0 +1,160 @@
+\chapter{Preliminary Results and Discussion}
+\label{ch:results}
+
+\section{RQ1: temporal context improves emotion decoding}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{SEED-IV emotion decoding, 5 seeds, 15-fold LOSO (3 classes).}
+  \label{tab:rq1}
+  \begin{tabular}{@{}l c c@{}}
+    \toprule
+    Model & Window accuracy & Clip accuracy \\
+    \midrule
+    Permuted (floor) & 33.6\% & 34.9\% \\
+    Independent & 51.6\% & 61.8\% \\
+    Causal smoothing (32\,s) & 57.5\% & 60.0\% \\
+    \textbf{Causal Transformer (32\,s)} & \textbf{61.2\% $\pm$ 0.3} & \textbf{64.7\%} \\
+    Transformer, 5-seed ensemble & 62.3\% & 66.9\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{f4_rq1_temporal.png}
+  \caption{RQ1 on SEED-IV: LOSO window accuracy by model, and decoded valence trajectories.}
+  \label{fig:rq1}
+\end{figure}
+
+Against causal smoothing, the Transformer improves window accuracy by 3.7 points ($p = 0.005$; better in
+14/15 subjects and in all 5 seeds) and clip accuracy by 4.8 points ($p = 0.015$, 13/15 subjects;
+Table~\ref{tab:rq1}, Figure~\ref{fig:rq1}). Plain smoothing raises window accuracy but lowers clip accuracy
+relative to the independent model ($-1.8$, $p = 0.011$), so the Transformer's gain is not just averaging.
+The controls pass: the permuted model is at chance ($\kappa \approx 0$), and decoded valence trajectories
+correlate across subjects watching the same clip (ISC $+0.155$ for the Transformer vs.\ $+0.005$ for the
+permuted model). H1 is supported.
+
+\section{RQ1: $\Delta E(t)$ detects known emotion changes, slowly}
+The splice test produced 660 cuts where the emotion label changes and 375 where it does not
+(Table~\ref{tab:splice}, Figure~\ref{fig:splice}).
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{AUC of net $\Delta E$ 32\,s after the cut (emotion change vs.\ same emotion).}
+  \label{tab:splice}
+  \begin{tabularx}{\textwidth}{@{}l L@{}}
+    \toprule
+    Model & AUC \\
+    \midrule
+    Raw DE features (no model) & 0.486 \\
+    Permuted & 0.525 \\
+    Independent & 0.541 \\
+    Smoothed & 0.577 (vs.\ permuted $p = 0.12$) \\
+    \textbf{Transformer} & \textbf{0.626} (14/15 subjects; vs.\ permuted $+0.10$, $p = 0.003$; vs.\ raw
+                           $p = 2\times10^{-4}$) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{f5_rq1_splice_delta_e.png}
+  \caption{Splice test: (A) AUC of net $\Delta E$ by lag after the cut; (B) share of cuts at which the
+           predicted state matches the new label.}
+  \label{fig:splice}
+\end{figure}
+
+Raw-feature change does not separate the two kinds of cut, so the signal comes from the learned emotion
+space and not from the film cut itself. For the Transformer, the share of cuts where the predicted state
+matches the new label rises from 0.23 before the cut to 0.53 after 32\,s, with the crossover at about 11
+windows (${\sim}22$\,s). H1b is therefore partly supported: $\Delta E$ responds to emotion changes beyond
+both floors, but with a 20--30\,s delay, the predicted state switches in only about half the cuts, and
+natural changes within a clip remain unvalidated.
+
+\section{RQ2: persistence and overlap cannot be answered from clip labels}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Persistence of the decoded state by model.}
+  \label{tab:rq2}
+  \begin{tabular}{@{}l c c@{}}
+    \toprule
+    Model & Mean dwell & Persistence ratio \\
+    \midrule
+    Permuted & 4.8\,s & 1.15 \\
+    Independent & 7.5\,s & 1.22 \\
+    Transformer & 44.7\,s & 3.37 \\
+    Smoothed & 54.6\,s & 4.15 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Persistence.} Dwell time ranges from 5\,s to 55\,s depending only on how much the decoder
+        smooths (Table~\ref{tab:rq2}): persistence is a property of the model, not of the viewer.
+  \item \textbf{Transitions.} The timing of state changes replicates across subjects, but most strongly for
+        the permuted model (ISC $+0.083$). It reflects the film's effect on EEG, not emotion.
+  \item \textbf{Overlap.} The one candidate signal is shared uncertainty: entropy ISC for the smoothed model
+        exceeds the permuted model (paired $p = 0.007$); it is not significant for the Transformer.
+  \item \textbf{Onset.} The Transformer reaches the clip's label after 15.5\,s on average, and never in
+        18\% of clips.
+\end{itemize}
+H2 is falsified with the current data. This is a design result: RQ2 requires continuous valence/arousal
+annotation over time.
+
+\section{RQ3: the encoder reads visual cortex; EEG shifts image maps toward the class}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Channel-group occlusion: drop in held-out 2-way retrieval (baseline ${\approx}67\%$).}
+  \label{tab:occlusion}
+  \begin{tabular}{@{}l c c c@{}}
+    \toprule
+    Channels occluded & Drop & Random channels, same count & $p$ \\
+    \midrule
+    Occipital (12) & \textbf{4.5 pts} & 1.7 & $<10^{-4}$ \\
+    Parietal (9) & \textbf{3.0 pts} & 1.3 & $2\times10^{-4}$ \\
+    Frontal (14) & 1.2 pts & 2.1 & (less than random) \\
+    Central (21) & 2.2 pts & 3.3 & (less than random) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The encoder relies on visual cortex rather than on frontal eye or muscle artefacts
+(Table~\ref{tab:occlusion}). Right posterior channels cost 1.2 points more than left (13/16 subjects,
+$p = 0.013$); this is a single analysis and is treated as a hypothesis.
+
+\paragraph{Patch maps.} 1,403 held-out trials have stimulus images on disk (848 of 3,504 images). The
+instrument checks pass: patch-pooled global embeddings match the cached CLIP embeddings (cosine 0.997), and
+an image matches its own class-name text better than a random class name (0.351 vs.\ 0.231). The EEG map
+aligns with the class-name map at 0.185, vs.\ 0.104 for EEG from another trial ($p = 2\times10^{-4}$, 14/16
+subjects; ceiling 0.822). EEG therefore moves the map toward the class-relevant patches. Because maps are
+linear in the query, any query that decodes the class does this, so the result shows semantic content
+landing on the right patches, not that EEG carries spatial information. The object-location test (H3) is
+next.
+
+\section{RQ4: decoding uses the visual evoked response}
+Occluding single 50\,ms bins across all channels, the drop in held-out 2-way is significant from 96\,ms to
+384\,ms and peaks at \textbf{144--192\,ms} (1.9 points), the latency range of the N1/P2 visual
+components~\cite{hajcak2010erp}. By channel group, occipital channels show the largest excess over random
+channels ($+0.58$ points, $p = 10^{-4}$), followed by parietal ($+0.36$). A small effect in the 0--48\,ms
+bin ($+0.55$, $p = 4\times10^{-4}$) is earlier than visual signals reach cortex. It is consistent with
+residual activity from the previous image in a block of same-class images (Section~\ref{sec:block}), and
+that bin is also the baseline window used in preprocessing. H4's latency and channel predictions hold; the
+region axis is still to come.
+
+\section{Discussion and threats to validity}
+\begin{itemize}
+  \item \textbf{Content vs.\ emotion.} The content pathway is real but weak. The emotion pathway cannot yet
+        be assessed on EEG-ImageNet, which is why emotion dynamics are developed on SEED-IV and the affect
+        instrument is being replaced.
+  \item \textbf{Label granularity.} SEED-IV labels are per clip. This limits RQ1's within-clip validation
+        and makes RQ2 unanswerable without continuous ratings.
+  \item \textbf{Block design.} Part of EEG-ImageNet decoding is block-related, so results are now also
+        reported under block-aware splits.
+  \item \textbf{Sample size and stimuli.} 848 of 3,504 stimulus images are available locally; the
+        remainder and the ILSVRC bounding boxes are needed for the location test.
+  \item \textbf{Selection bias.} The original s5 checkpoints were selected on held-out data; new
+        experiments use fixed epochs.
+\end{itemize}

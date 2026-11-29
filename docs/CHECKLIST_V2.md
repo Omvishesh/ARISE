@@ -709,6 +709,65 @@ Right vs. left posterior: occluding the right side costs 1.2 pts more (p=0.013, 
 - **Still open (part 2):** box mass and pointing game against ILSVRC boxes, and decoding object *location* from EEG (retinotopy). Blocked on `LOC_train_solution.csv` (the stored Kaggle token in `~/.kaggle/kaggle.json` is rejected); the script runs the box test automatically once `BOX_CSV` exists.
 
 **Output:** `data/rq3_patch_attribution_results.json`, `data/rq3_patch_maps.npz`; log `logs/s22_rq3_patch_attribution.log`
+
+---
+
+### Phase 23 — RQ4 Seed: Which EEG Time Segments, in Which Regions, Drive Decoding (NEW, 2026-11-27)
+
+- **Script:** `s23_rq4_time_occlusion.py` (1 GPU, ~5 min; s5 encoders, s5 held-out trials, no training)
+- **Why:** `plan.md` §28: time-resolved attribution. First step: which parts of the 0–500 ms response the encoder uses, per scalp region.
+- **Method:** occlude one 50 ms bin (set to 0, the per-channel mean after z-scoring), across all channels or within one channel group; measure the drop in held-out 2-way retrieval (baseline 67.1%). Group drops are compared with the same number of random channels in the same bin (10 draws). Wilcoxon over 16 subjects.
+
+**Drop in held-out 2-way (pts), mean over 16 subjects:**
+
+| Bin (ms) | 0–48 | 48–96 | 96–144 | **144–192** | 192–240 | 240–288 | 288–336 | 336–384 | 384–432 | 432–480 | 480–504 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| all 62 channels | +0.55 | +0.33 | +1.27 | **+1.89** | +1.46 | +1.18 | +1.20 | +0.82 | +0.32 | +0.23 | +0.10 |
+| occipital, excess vs. random | +0.14 | −0.03 | +0.28 | **+0.58** (p=1e-4) | +0.43 | +0.30 | +0.18 | +0.15 | +0.18 | +0.07 | +0.01 |
+| parietal, excess vs. random | +0.01 | +0.03 | +0.19 | **+0.36** (p=1e-4) | +0.22 | +0.16 | +0.17 | +0.08 | +0.03 | −0.01 | −0.03 |
+| frontal, excess vs. random | 0.00 | −0.02 | −0.19 | −0.25 | −0.17 | −0.07 | −0.07 | −0.06 | −0.04 | +0.13 | +0.01 |
+
+(Temporal: no bin differs from random. Central: at or below random throughout.)
+
+**Key findings:**
+1. **The encoder uses the visual evoked response.** Decoding depends on 96–384 ms, peaking at 144–192 ms (the N1/P2 range), and the late tail (> 400 ms) contributes little. Occipital channels carry the excess first and most, then parietal, over the same window. This is the time-resolved version of Phase 22's channel result.
+2. **A small pre-cortical contribution.** Occluding 0–48 ms costs 0.55 pts (p=4e-4), before visual signals reach cortex, and occipital carries it (p=0.03). This window is also the baseline-correction window. A likely source is the late response to the *previous* image, which in EEG-ImageNet's block design is the same class (see Phase 24).
+- **Next for RQ4:** the region side (which segments drive which image regions) needs the box test from Phase 22 part 2.
+
+**Output:** `data/rq4_time_occlusion_results.json`; log `logs/s23_rq4_time_occlusion.log`
+
+### Phase 24 — Block-Design Confound Check: Does Content Decoding Survive Held-Out Blocks? (NEW, 2026-11-29)
+
+- **Script:** `s24_block_confound.py` (1 GPU, ~8 min per subject; retrains s5's encoder 10× per subject)
+- **Why:**
+  - EEG-ImageNet shows each class as one block of 50 consecutive trials; 98% of consecutive trials share a class, and block order differs per subject.
+  - s5's random-trial split puts test trials in the same blocks as training trials, so slow block-level signals could be decoded as "class" (Li et al., TPAMI 2021).
+  - Each class is exactly one block, so holding out whole classes holds out whole blocks; the test then becomes zero-shot.
+- **Method:**
+  - Same encoder and recipe as s5, but a fixed 40 epochs (no checkpoint selection on test data).
+  - Two splits with equal test size (20%, 5 folds per subject): `random` (random trials) and `block` (16 whole classes held out).
+  - 2-way identification is reported separately for different-class pairs and for same-class pairs (always from one block).
+  - Zero-shot 16-way class decoding uses centroids of the held-out images' CLIP embeddings.
+- **Run note:** the first run stopped after subject 11 when the session ended. Subjects 12–15 were rerun with `RUN_SUBJECTS`, which advances the RNG for skipped subjects so the splits are identical to a full run. The combined JSON is built from the two logs (3-decimal per-subject means).
+
+| Metric (16 subjects, mean ± SD) | Random split | Block split (zero-shot) | Chance |
+|---|---|---|---|
+| 2-way, different-class pairs | 64.0% ± 3.6 (16/16 > 50%) | **56.7% ± 3.6** (16/16 > 50%, p = 3e-5) | 50% |
+| 2-way, same-class pairs | 53.7% ± 1.6 (16/16) | 53.4% ± 1.5 (16/16, p = 4e-4) | 50% |
+| Class top-1 | 4.6% (80-way) | **8.9%** (16-way; 15/16 > chance, p = 5e-4) | 1.25% / 6.2% |
+
+- Random vs. block, different-class: −7.3 pts, p = 4e-4 (16/16 subjects lower). Same-class: −0.3 pts, p = 0.12 (n.s.).
+
+**Reading:**
+- About half of s5's between-class advantage over chance (14 → 6.7 pts) disappears when blocks are held out, so it was block-related or class-specific. This part can't be separated here, because holding out blocks also holds out classes.
+- What remains generalizes to unseen blocks *and* unseen classes in every subject.
+- Image-specific decoding within a block (same-class pairs) is unaffected by the split. It doesn't depend on shared blocks.
+- **Consequences:**
+  - EEG-ImageNet content results should be reported under both splits.
+  - Phase 16's held-out numbers (random split) are upper bounds on block-free decoding.
+  - The 0–48 ms occlusion effect in Phase 23 is consistent with block carry-over.
+
+**Output:** `data/block_confound_results.json`; logs `logs/s24_block_confound_sub0-11.log`, `logs/s24_block_confound_sub12-15.log`
 ---
 
 ## All Scripts (complete inventory)
@@ -751,6 +810,8 @@ Right vs. left posterior: occluding the right side costs 1.2 pts more (p=0.013, 
 | `s20_rq1_seeds_splice.py` | Phase 20: RQ1 with 5 seeds; ΔE(t) splice test against permuted and raw-feature floors | **Yes — RQ1** |
 | `s21_rq2_persistence.py` | Phase 21: RQ2 dwell / persistence / onset / overlap from s20's probabilities, ISC vs. permuted | **Yes — RQ2 preliminary** |
 | `s22_rq3_patch_attribution.py` | Phase 22: RQ3 seed — CLIP patch maps from EEG embeddings vs. shuffled/mean/text/image queries; channel-group occlusion vs. random; box test when boxes exist | **Yes — RQ3 seed** |
+| `s23_rq4_time_occlusion.py` | Phase 23: RQ4 seed — 50 ms time-bin × channel-group occlusion of s5 decoding vs. random channels | **Yes — RQ4 seed** |
+| `s24_block_confound.py` | Phase 24: block-design confound — retrain s5 encoder under random vs. whole-block (zero-shot) splits | **Yes — validity check** |
 
 ---
 

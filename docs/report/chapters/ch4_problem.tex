@@ -1,0 +1,90 @@
+\chapter{Problem Formulation}
+\label{ch:problem}
+
+\section{Research gap}
+Existing EEG-to-image systems judge only whether a reconstruction matches the stimulus semantically, and
+they treat each EEG observation as one static representation. They do not determine when an emotional
+state changes, how long states persist or coexist, which EEG channels relate to which image regions, or
+which time segments drive those relations.
+
+Chapter~\ref{ch:arise} adds a second gap. Affective claims in this area have been made with instruments
+that a noise input can pass, so a framework is needed whose temporal, spatial and affective outputs are
+each tested against chance, a floor and a ceiling.
+
+\begin{quote}
+\textbf{Gap statement.} There is no unified, properly controlled framework relating EEG to images across
+time $\times$ emotion $\times$ EEG channels $\times$ image regions.
+\end{quote}
+
+\section{Research questions}
+
+\paragraph{RQ1 -- When does an emotional state change?} Continuous EEG is divided into short windows, and
+a temporal Transformer produces an emotion representation $E(t)$ for each window. Candidate transitions are
+marked by
+\begin{equation}
+  \Delta E(t) = \lVert E(t) - E(t-1) \rVert .
+\end{equation}
+
+\paragraph{RQ2 -- How long do emotional states persist and overlap?} With a probabilistic emotion output
+$P(E_i, t)$, the persistence of state $i$ is the duration over which it dominates, and states $i$ and $j$
+overlap when
+\begin{equation}
+  P(E_i, t) > \theta \quad\text{and}\quad P(E_j, t) > \theta .
+\end{equation}
+
+\paragraph{RQ3 -- Which EEG signals contribute to which image regions?} The stimulus is represented by
+patch embeddings $\{p_1,\dots,p_N\}$. Cross-attention or attribution between EEG features and patches
+yields a map over image regions.
+
+\paragraph{RQ4 -- Which EEG time segments contribute to which image regions?} This extends RQ3 in time,
+giving a time-resolved relation $\mathrm{EEG}_{t,62} \rightarrow \mathrm{ImagePatch}_j$ and an attribution
+tensor $A \in \mathbb{R}^{T \times 62 \times N}$.
+
+\section{Objectives}
+\begin{enumerate}[label=\textbf{O\arabic*:},leftmargin=*]
+  \item A temporal representation of continuous EEG using overlapping windows.
+  \item Transformer-based temporal modelling for detecting changes in affective neural representations.
+  \item Emotion persistence and overlap through probabilistic / multi-label prediction.
+  \item EEG--image spatial correspondence through cross-attention.
+  \item Time-resolved EEG-to-image-region attribution.
+  \item Integration of the temporal and spatial modules with the ARISE reconstruction pipeline.
+  \item Evaluation of temporal emotion modelling, spatial attribution, affective alignment and
+        reconstruction, each against chance, a floor and a ceiling on held-out data.
+\end{enumerate}
+
+\section{Hypotheses and falsification criteria}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Hypotheses and what would falsify each.}
+  \label{tab:hypotheses}
+  \begin{tabularx}{\textwidth}{@{}l L L@{}}
+    \toprule
+    & Hypothesis & Falsified if \\
+    \midrule
+    H1 (RQ1) & Learned temporal context improves emotion decoding beyond simple averaging over the same
+      window & Transformer $\le$ causal smoothing with identical context under LOSO \\
+    H1b (RQ1) & $\Delta E(t)$ responds to emotion changes rather than to any change in the input
+      & $\Delta E$ does not separate emotion-change from same-emotion transitions, or does not beat a
+      permuted-label model and raw-feature change \\
+    H2 (RQ2) & Decoded persistence and overlap reflect the stimulus rather than the decoder
+      & Measures vary with the amount of decoder smoothing, or fail to replicate across subjects beyond a
+      permuted-label model \\
+    H3 (RQ3) & EEG-derived image maps carry information about \emph{where} the object is
+      & Map mass inside the object box $\le$ shuffled-EEG control; object location not decodable above
+      chance \\
+    H4 (RQ4) & Attribution peaks at visual-response latencies over occipito-parietal channels, and
+      differs by image region & Flat over time, or no difference beyond random channel sets \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Scope and assumptions}
+\begin{itemize}
+  \item RQ3/RQ4 maps describe learned statistical associations. They do not show that an electrode encodes
+        a patch: EEG has low spatial resolution, and scalp signals mix many sources.
+  \item Emotion questions are studied where labels pass validation (SEED-IV now; continuous-rating data
+        next). Image questions are studied on EEG-ImageNet.
+  \item Per-subject encoders are used for EEG-ImageNet. Emotion models are evaluated subject-independently
+        (LOSO).
+\end{itemize}

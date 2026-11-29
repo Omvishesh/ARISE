@@ -13,6 +13,7 @@ chance/floor alongside the result. "Held-out" means trials the model in question
 | B0-leak | (same, as previously reported) | ARISE s5 | training trials (s9) | 200-way top-1 | 41.0% → re-measured 44.7% | 0.5% | ⚠ train-set leakage | 9, 16 |
 | B0-ext | Reproduced external baseline | official ATM-S (Li et al. 2024) | same s5 held-out split | 200-way top-1 / 2-way | 1.9% / 64.0% (train top-1 92%) | 0.5% / 50% | ✅ ARISE ≥ ATM-S (2-way p = 0.004) | 16 |
 | B0-cls | Class decoding | ARISE s5 | s5 held-out | 80-way class top-1 | 6.9% (ATM-S 4.9%) | 1.25% | ✅ | 16 |
+| B0-block | Does decoding survive held-out blocks (block-design confound)? | s5 recipe retrained, fixed 40 epochs | random-trial vs. whole-block (zero-shot) 5-fold | different-class / same-class 2-way | random 64.0% / 53.7% → block **56.7%** / 53.4% (diff. p = 4e-4; block > 50% in 16/16, p = 3e-5); zero-shot 16-way class 8.9% | 50% / 50% / 6.2% | ✅ partly block-related, rest generalizes | 24 |
 | B1 | Does the refinement net (ERN) help retrieval? | s5 + s5e | held out from both s5 and s5e | ~35-way 2-way | original 66.0% → refined **60.7%** (p = 1e-4) | 50% | ✅ refinement hurts retrieval | 18 |
 | B1-cos | Does ERN improve cosine to target? | s5 + s5e | s5e held-out | cosine to target | 0.143 → 0.673 | **constant mean-embedding predictor 0.714** | ⚠ gain is collapse, not accuracy | 18 |
 | B2-clip | Semantic fidelity of reconstructions | V2b (ERN → IP-Adapter → SD 1.5) | s10b trials (40/subject) | CLIP 2-way vs. own stimulus | **58.6% ± 3.5%** (16/16 subjects > 50%) | noise 51.9%, true image 98.4% | ✅ weak but real | 14 |
@@ -56,13 +57,14 @@ chance/floor alongside the result. "Held-out" means trials the model in question
 | S1 | RQ3: cross-attention attribution | — | paired EEG + affect-rated images | attribution | — | ⏳ affective version blocked on a paired affective dataset |
 | S2 | RQ3: shuffled control | — | same | attribution | — | ⏳ |
 | S2-box | Does the EEG map land on the object? / is object location decodable? | same + ILSVRC boxes | same | box mass, pointing game, location decoding | — | ⏳ blocked on ILSVRC box file (Kaggle credentials) |
+| ST0 | Which time segments drive decoding, where? | s5 encoders, 50 ms × group occlusion | EEG-ImageNet s5 held-out | 2-way drop | peak 144–192 ms (−1.9 pts), occipital then parietal excess over random (p = 1e-4); small 0–48 ms effect | ✅ visual evoked response (Phase 23) |
 | ST1 | RQ4: temporal + spatial | — | same | region/time | — | ⏳ |
 | ST2 | Final: full ARISE extension | — | same | all metrics | — | ⏳ |
 
 ## One-paragraph reading
 
 The **content** side of ARISE works but is weak, and it passes its controls: held-out retrieval is above chance
-(2.7% top-1, 66.6% 2-way), on par with the reproduced official ATM-S. The reconstructions carry a small
+(2.7% top-1, 66.6% 2-way), on par with the reproduced official ATM-S. About half of the between-class signal is lost when whole blocks are held out (64.0% → 56.7% 2-way), but the rest generalizes to unseen blocks and classes in every subject. The reconstructions carry a small
 semantic signal (CLIP 2-way 58.6%), a smaller perceptual one (LPIPS 2-way 54%), and no pixel signal. The
 bottleneck is EEG decoding, not the generator: class-oracle conditioning reaches about 95% CLIP 2-way. Two
 earlier claims don't survive: 41% retrieval was train-set leakage, and the refinement net's cosine gain is

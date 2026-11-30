@@ -1,0 +1,50 @@
+\chapter{Experimental Setup and Evaluation Strategy}
+\label{ch:setup}
+
+\section{Splits}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Data splits.}
+  \label{tab:splits}
+  \begin{tabularx}{\textwidth}{@{}l L@{}}
+    \toprule
+    Data & Split \\
+    \midrule
+    SEED-IV & 15-fold leave-one-subject-out; models are never trained on the test subject \\
+    EEG-ImageNet & Per subject; 10\% of trials held out (s5's split, rebuilt and verified), never used for
+                   checkpoint selection in new experiments \\
+    EEG-ImageNet, block-aware & Whole classes (= blocks) held out, reported alongside random splits \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Metrics and controls}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Metrics and controls for each level of evaluation.}
+  \label{tab:metrics}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} L L@{}}
+    \toprule
+    Level & Metrics & Controls \\
+    \midrule
+    Temporal emotion (RQ1) & LOSO window and clip accuracy, $\kappa$; $\Delta E$ splice AUC; crossover
+      time & Permuted-label model; raw-feature $\Delta E$; 5 seeds \\
+    Persistence and overlap (RQ2) & Dwell, persistence, transitions, onset, entropy, overlap; ISC
+      & Permuted model; time-shuffled sequence; circular-shift ISC null \\
+    Spatial (RQ3) & Occlusion drop; map alignment; box mass, pointing game, location decoding
+      & Same-size random channels; shuffled EEG; image-embedding ceiling \\
+    Spatio-temporal (RQ4) & Drop per time bin $\times$ channel group & Random channels in the same bin \\
+    Reconstruction & CLIP and LPIPS 2-way, held-out retrieval, PixCorr, FID & Noise conditioning;
+      true-image ceiling; real-vs-real FID \\
+    Affective alignment & $\kappa$ against validated affect ratings; human ratings & Chance from the label
+      distributions; noise conditioning \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Statistics}
+Results are tested with Wilcoxon signed-rank tests across subjects (16 for EEG-ImageNet, 15 for SEED-IV),
+paired against the relevant control. We also report the number of subjects above chance or above the
+control, the mean $\pm$ SD over seeds where training is stochastic, and permutation tests for ISC.

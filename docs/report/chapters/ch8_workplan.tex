@@ -1,0 +1,63 @@
+\chapter{Work Plan and Future Work}
+\label{ch:plan}
+
+\section{Status}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Status of the work plan.}
+  \label{tab:status}
+  \begin{tabularx}{\textwidth}{@{}l L L@{}}
+    \toprule
+    Phase & Planned work & Status \\
+    \midrule
+    I & Literature review, dataset analysis, reproduction of ARISE & \textbf{Done:} re-validated with
+      controls; external baseline reproduced \\
+    II & Temporal segmentation, window-level representations & \textbf{Done:} 2\,s DE windows, 32\,s
+      causal context \\
+    III & Temporal emotion: transitions, persistence, overlap & \textbf{In progress:} RQ1 holds; RQ2 needs
+      continuous-rating data \\
+    IV & EEG--image cross-attention, region attribution & \textbf{Started:} channel and time attribution,
+      class-level patch maps \\
+    V & Integration with the reconstruction pipeline & Planned \\
+    VI & Evaluation, ablations, thesis writing & Planned \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\todo{Insert timeline / Gantt chart to the final submission.}
+
+\section{Next steps}
+\begin{enumerate}
+  \item \textbf{Validated affect ground truth.} An affectively rated image set (e.g.\
+        OASIS~\cite{kurdi2017oasis} or IAPS~\cite{lang2008iaps}) paired with EEG, or a small human rating
+        study of stimuli and reconstructions.
+  \item \textbf{Continuous-rating data for RQ1/RQ2.} A dataset with time-resolved valence/arousal
+        annotation, to validate $\Delta E$ within a clip and to measure persistence and overlap.
+  \item \textbf{RQ3 location test.} ILSVRC bounding boxes (box mass, pointing game, position decoding
+        against a shuffled-EEG control), and the full stimulus set.
+  \item \textbf{RQ4.} Time $\times$ region attribution, giving the full
+        $A \in \mathbb{R}^{T\times62\times N}$.
+  \item \textbf{Integration (O6) and evaluation (O7).} Temporal and spatial embeddings into generation; the
+        ATM-S generation stage as an external comparison; the full protocol of Chapter~\ref{ch:arise}.
+\end{enumerate}
+
+\section{Risks and mitigations}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Risks and mitigations.}
+  \label{tab:risks}
+  \begin{tabularx}{\textwidth}{@{}L L@{}}
+    \toprule
+    Risk & Mitigation \\
+    \midrule
+    No paired EEG + affect-rated image dataset & Use a continuous-rating affect dataset for RQ1/RQ2; run a
+      small human rating study for reconstructions \\
+    Spatial signal in EEG too weak & Report it as a controlled negative result; fall back to class-level and
+      time-level attribution \\
+    Block confound & Report block-aware splits for all EEG-ImageNet results \\
+    Compute (shared single GPU) & Fixed small recipes, cached features, CPU-only analyses where possible \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

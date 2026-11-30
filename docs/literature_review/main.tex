@@ -1,0 +1,32 @@
+% Standalone wrapper for the ARISE literature review.
+% Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+% To reuse in the report: copy the preamble packages below, then \input{literature_review}
+% and add references.bib to the report's bibliography.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\title{ARISE: Literature Review}
+\author{Om Vishesh}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\input{literature_review}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

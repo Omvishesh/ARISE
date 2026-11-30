@@ -40,6 +40,8 @@ Evaluates the EEG encoder on a 200-image retrieval task, matching the ATM paper'
 
 ## Key Results
 
+**⚠ Corrected 2026-11-05 (Phase 16):** s9 drew its test trials from all of a subject's trials, ~90% of which s5 trained on. On s5's own held-out split, the same encoders score **2.7% ± 1.5% top-1** (chance 0.5%), 66.6% 2-way, vs. 44.7% top-1 on training trials. The numbers below measure memorisation, not decoding, and the 41%→19% refinement comparison was also run on training trials. See Phase 16.
+
 **Refinement tradeoff discovered here:**
 - Original encoder: Top-1 ~41%, Top-5 ~65%
 - Refined encoder: Top-1 ~19%, Top-5 ~44%

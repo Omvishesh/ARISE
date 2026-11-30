@@ -8,7 +8,7 @@ emotional content of the original perception. The core research question:
 > **Does the brain's emotional state during perception get preserved in the reconstructed image?**
 
 **Answer: Yes.** The V2 pipeline achieves **52.5% emotion alignment** on the best subject
-(surpassing the 42.0% human baseline by 10.5pp), and **35.9% ± 7.3%** across all 16 subjects.
+(surpassing the 42.0% stimulus-agreement baseline by 10.5pp), and **35.9% ± 7.3%** across all 16 subjects.
 
 ---
 
@@ -56,11 +56,11 @@ V2b (IP-Adapter — best emotion alignment):
          │           └────────┬─────────┘     └────────┬────────┘
          │                    │                        │
          │                    v                        │
-         │           ┌──────────────────┐              │
-         │           │  Human Baseline  │<─────────────┘
-         │           │  (Phase 4)       │
-         │           │  Acc=42.0%       │
-         │           └──────────────────┘
+         │           ┌───────────────────────┐         │
+         │           │ Stimulus-Agreement    │<────────┘
+         │           │ Baseline (Phase 4)    │
+         │           │ Acc=42.0%             │
+         │           └───────────────────────┘
          │
          │           ┌──────────────────┐     ┌─────────────┐
          └──────────>│  EEG-to-CLIP     │────>│  Encoder    │
@@ -185,7 +185,7 @@ CLIP zero-shot emotion classification on stimulus images.
   Output: image_stimulus_labels.json
 ```
 
-### Phase 4 — Human Baseline
+### Phase 4 — Stimulus-Agreement Baseline
 
 Measures how often brain emotion matches stimulus image emotion.
 
@@ -233,7 +233,7 @@ Refines the encoder's noisy output toward the true CLIP embedding.
     Loss: 1.0*MSE + 0.5*CosineDistance + 0.3*InfoNCE
     300 max epochs, batch=256, lr=1e-4, patience=40
 
-  Result (16 subjects): CosSim (refinement-net, all trials) 0.142 +/- 0.029 → 0.673 +/- 0.012 (+373%)
+  Result (16 subjects): CosSim (refinement-net, all trials) 0.142 +/- 0.029 → 0.673 +/- 0.012 (+373%) *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)*
   Inference: Single forward pass (no iterative sampling)
   Checkpoints: checkpoints/diffusion_prior_sub{0-15}.pt
 ```
@@ -281,17 +281,17 @@ Evaluates whether generated images preserve brain's emotional response.
   └── s8c  CLIP visual class accuracy + side-by-side comparison grids
 
   Results (Subject 8, 40 trials):
-  ┌──────────────────────────┬──────────┬──────────┐
-  │ Approach                 │ Emo Acc  │ Macro F1 │
-  ├──────────────────────────┼──────────┼──────────┤
-  │ Human baseline           │  42.0%   │  0.273   │
-  │ V1 Baseline              │  40.0%   │  0.284   │
-  │ V1 Weighted              │  42.5%   │  0.304   │
-  │ V1 Retrieval             │  32.5%   │  0.190   │
-  │ V2a Refined Prompt       │  47.5%   │  0.347   │
-  │ V2b IP-Adapter           │  52.5%   │  0.359   │
-  │ True-class SD reference  │  55.0%   │  0.379   │
-  └──────────────────────────┴──────────┴──────────┘
+  ┌───────────────────────────────┬──────────┬──────────┐
+  │ Approach                      │ Emo Acc  │ Macro F1 │
+  ├───────────────────────────────┼──────────┼──────────┤
+  │ Stimulus-agreement baseline   │  42.0%   │  0.273   │
+  │ V1 Baseline                   │  40.0%   │  0.284   │
+  │ V1 Weighted                   │  42.5%   │  0.304   │
+  │ V1 Retrieval                  │  32.5%   │  0.190   │
+  │ V2a Refined Prompt            │  47.5%   │  0.347   │
+  │ V2b IP-Adapter                │  52.5%   │  0.359   │
+  │ True-class SD reference       │  55.0%   │  0.379   │
+  └───────────────────────────────┴──────────┴──────────┘
 ```
 
 ### Phase 9 — Retrieval Evaluation
@@ -303,7 +303,7 @@ Can the system identify which image was viewed from brain signals?
   Task: Given EEG, find the correct image
 
   Results (16 subjects, original encoder):
-  ├── Top-1:  41.0% +/- 11.2%  (chance=0.5%)
+  ├── Top-1:  41.0% +/- 11.2% [⚠ train-set leakage; held-out 2.7%, CHECKLIST_V2 Phase 16]  (chance=0.5%)
   ├── Top-5:  64.0% +/- 11.7%
   ├── 2-way:  92.7%
   ├── 10-way: 75.3%
@@ -351,15 +351,15 @@ Generates and evaluates images for all 16 subjects.
 | Emotion F1 | 0.304 | 0.347 | **0.359** |
 | Encoder Top-1 | 12.5% | **17.5%** | **17.5%** |
 | CLIP Class Top-1 | 5.0% | **10.0%** | 2.5% |
-| vs Human Baseline (42%) | +0.5pp | +5.5pp | **+10.5pp** |
+| vs Stimulus-Agreement Baseline (42%) | +0.5pp | +5.5pp | **+10.5pp** |
 
 ### Cross-Subject (16 subjects)
 
 | Metric | Value |
 |--------|-------|
 | Emotion Accuracy | 35.9% +/- 7.3% |
-| Retrieval Top-1 (200-way) | 41.0% +/- 11.2% |
-| Refinement CosSim (all trials) | 0.142 → 0.673 (+373%) |
+| Retrieval Top-1 (200-way) | 41.0% +/- 11.2% [⚠ train-set leakage; held-out 2.7%, CHECKLIST_V2 Phase 16] |
+| Refinement CosSim (all trials) | 0.142 → 0.673 (+373%) *(⚠ 2026-11-25: below a constant mean-embedding predictor, 0.714 — the gain reflects collapse toward the mean, not per-trial accuracy; see CHECKLIST_V2 Phase 18)* |
 | CLIP Class Accuracy | 8.3% +/- 4.8% |
 
 ---
@@ -371,7 +371,7 @@ eeg2emotion/
 ├── s1_train_seed_classifier.py         # Phase 1: Emotion classifier
 ├── s2_label_eeg_imagenet.py            # Phase 2: Brain emotion labeling
 ├── s3_label_images_clip.py             # Phase 3: Image emotion labeling
-├── s4_calculate_baseline.py            # Phase 4: Human baseline
+├── s4_calculate_baseline.py            # Phase 4: Stimulus-agreement baseline
 ├── s5_train_clip_alignment.py          # Phase 5: EEG-to-CLIP encoder (ATM)
 ├── s5d_train_atm_with_classification.py # Phase 5d: ATM + classification (experimental)
 ├── s5e_train_diffusion_prior.py        # Phase 5e: Embedding Refinement Net (V2)

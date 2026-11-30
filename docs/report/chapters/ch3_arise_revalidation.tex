@@ -1,0 +1,290 @@
+\chapter{The ARISE Framework and Its Re-validation}
+\label{ch:arise}
+
+This chapter documents Phase~I of the work plan, the reproduction of the existing ARISE baseline. The
+reproduction became a systematic re-validation, and it changed what the dissertation can build on.
+
+\section{Architecture}
+ARISE is a sequence of stage scripts (Figure~\ref{fig:arise}, Table~\ref{tab:stages}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{arise_framework.png}
+  \caption{The existing ARISE EEG-to-image reconstruction framework (Engineering Project-II).}
+  \label{fig:arise}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{ARISE pipeline stages.}
+  \label{tab:stages}
+  \begin{tabularx}{\textwidth}{@{}l l L@{}}
+    \toprule
+    Stage & Role & Description \\
+    \midrule
+    s1 & Emotion classifier & CNN on SEED-IV DE features; 4 classes mapped to 3 (happy $\to$ positive;
+                             neutral; sad, fear $\to$ negative) \\
+    s2 & Brain emotion & s1 applied to every EEG-ImageNet trial \\
+    s3 & Image emotion & Zero-shot CLIP labels each stimulus positive / neutral / negative \\
+    s4 & Baseline & Agreement of s2 and s3 labels (42.0\%) \\
+    s5 & EEG encoder & Per-subject ATM-style encoder into CLIP ViT-B/32 space \\
+    s5e & Refinement network & Residual MLP correcting the s5 embedding \\
+    s7d / s7e & Generation & SD~1.5 via weighted text prompt (V2a) or IP-Adapter (V2b) \\
+    s8--s10 & Evaluation & Emotion agreement, class accuracy, retrieval; all 16 subjects \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{The s5 encoder.} The input is 62 channels $\times$ 125 samples (0--500\,ms after image onset,
+decimated from 1000\,Hz to 250\,Hz, baseline-corrected on the first ${\sim}48$\,ms, z-scored per channel).
+The architecture is a one-layer Transformer across time, an EEGNet-style temporal--spatial convolution and
+a projection to 512 dimensions. It is trained with symmetric InfoNCE and a learnable temperature against
+CLIP ViT-B/32 image embeddings (AdamW, learning rate $3\times10^{-4}$, 40 epochs), with 10\% of each
+subject's trials held out. By design, the raw s5 encoder is used for retrieval and the refined s5e
+embedding for generation.
+
+\section{Datasets}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Datasets.}
+  \label{tab:datasets}
+  \begin{tabularx}{\textwidth}{@{}l c c L L L@{}}
+    \toprule
+    Dataset & Subjects & Channels & Content & Labels & Use \\
+    \midrule
+    SEED-IV~\cite{zheng2019emotionmeter} & 15 & 62 & 3 sessions $\times$ 24 film clips (1,080 trials)
+      & Clip-level: happy / sad / fear / neutral & Emotion classifier (s1); RQ1--RQ2 \\
+    EEG-ImageNet~\cite{zhu2024eegimagenet} & 16 & 62 & 63,850 trials; 3,504 images from 80 ImageNet
+      classes; 1000\,Hz & Image identity and class & Encoder, generation, RQ3--RQ4 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+EEG-ImageNet ships without channel names. We assumed the SEED-IV 62-channel order and verified it from the
+data (Section~\ref{sec:spatial}).
+
+\section{Results as reported in Project-II}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Headline results as reported in Engineering Project-II.}
+  \label{tab:reported}
+  \begin{tabularx}{\textwidth}{@{}L l@{}}
+    \toprule
+    Claim & Reported value \\
+    \midrule
+    Emotion preserved in reconstructions (Subject 8, IP-Adapter) & 52.5\% vs.\ 42.0\% baseline \\
+    Cross-subject emotion accuracy & 35.9\% vs.\ 33.3\% \\
+    EEG identifies the viewed image & 41.1\% top-1 (200-way), 68.5\% top-5 \\
+    Refinement improves alignment & Cosine 0.142 $\to$ 0.675 \\
+    Reconstruction quality & No standard metric reported \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Re-validation protocol}
+Every number is reported against three references:
+\begin{enumerate}
+  \item \textbf{Chance}, computed from the actual label distributions (for agreement, Cohen's
+        $\kappa$~\cite{cohen1960kappa}, where 0 is chance);
+  \item \textbf{a floor}: the same pipeline driven by pure Gaussian noise, or a model trained on permuted
+        labels;
+  \item \textbf{a ceiling}: the same pipeline driven by the true stimulus (its CLIP embedding or the image
+        itself).
+\end{enumerate}
+Only trials the model never trained on are scored. Results are given per subject (16) with Wilcoxon
+signed-rank tests, and checkpoint selection on test data is flagged where it occurred. A number that noise
+can match is not evidence, and a metric whose ceiling is at chance cannot measure anything.
+
+\section{Findings}
+
+\subsection{The emotion-agreement metric has no signal}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Emotion agreement with chance correction and controls.}
+  \label{tab:kappa}
+  \begin{tabular}{@{}l c c c@{}}
+    \toprule
+    Measurement & Accuracy & Chance-expected & $\kappa$ \\
+    \midrule
+    s4 baseline, 55,925 trials & 41.97\% & 41.94\% & 0.0004 \\
+    V2b reconstructions, all 16 subjects & 35.2\% & 35.4\% & $-0.004$ \\
+    Subject 8 headline & 52.5\% ($p = 0.20$ vs.\ 42\%) & -- & -- \\
+    Subject 8, pure-noise conditioning & \textbf{52.5\%} & -- & -- \\
+    Subject 8, true stimulus embedding (ceiling) & -- & -- & $-0.06$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{f1_kappa_emotion_vs_rq1.png}
+  \caption{Chance-corrected agreement ($\kappa$): emotion agreement on EEG-ImageNet is at chance, while
+           emotion decoding on SEED-IV (where labels are validated) is clearly above it.}
+  \label{fig:kappa}
+\end{figure}
+
+The 42\% baseline is exactly what the two label distributions produce by chance (Table~\ref{tab:kappa},
+Figure~\ref{fig:kappa}). The headline 52.5\% is reproduced by noise. Even perfect decoding (the true
+stimulus embedding) is at chance, so no improvement to the encoder could ever show up in this metric.
+
+\subsection{Why: neither emotion labeller is valid on EEG-ImageNet}
+\begin{itemize}
+  \item \textbf{Brain labels (s2).} All 16 subjects viewed the same images, so a stimulus-driven label
+        should replicate across subjects. It does not (split-half $r = -0.018$, Fleiss $\kappa = -0.004$);
+        the labels track subject and session drift. The SEED-IV classifier reaches 68\% LOSO on SEED-IV
+        itself but does not transfer from film-watching to image-viewing~\cite{lan2019domain}.
+  \item \textbf{Image labels (s3).} Zero-shot CLIP valence does not correlate with human valence
+        norms~\cite{warriner2013norms} (69 classes, $\rho = -0.05$, $p = 0.67$). For example,
+        ``missile'', ``revolver'' and ``shark'' receive 0--6\% Negative.
+\end{itemize}
+Fixing one side would not help: emotion preservation needs a new brain-side measure and a new image-side
+measure (Chapter~\ref{ch:plan}).
+
+\subsection{Content fidelity is weak but real}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Fidelity of V2b reconstructions (16 subjects $\times$ 40 trials) with floor and ceiling.}
+  \label{tab:fidelity}
+  \begin{tabularx}{\textwidth}{@{}l L c c@{}}
+    \toprule
+    Metric & ARISE & Noise floor & True-image ceiling \\
+    \midrule
+    CLIP 2-way & \textbf{58.6\% $\pm$ 3.5\%} (16/16 subjects $> 50\%$, $p = 7\times10^{-8}$) & 51.9\% & 98.4\% \\
+    LPIPS~\cite{zhang2018lpips} 2-way & \textbf{54.0\% $\pm$ 3.3\%} ($p = 2\times10^{-4}$) & 50.4\% & 77.3\% \\
+    Pixel correlation & $-0.003$ (n.s.) & 0 & -- \\
+    FID~\cite{heusel2017fid} (570 images) & 149.3 & -- & real vs.\ real, same $n$: 60.1 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{f2_content_fidelity_controls.png}
+  \caption{CLIP and LPIPS 2-way identification of reconstructions, between the noise floor and the
+           true-image ceiling.}
+  \label{fig:fidelity}
+\end{figure}
+
+Conditioning on the true class already reaches about 95\% CLIP 2-way, so the bottleneck is decoding
+content from EEG, not the generator (Table~\ref{tab:fidelity}, Figure~\ref{fig:fidelity}). The pixel-level
+null is expected: IP-Adapter conditions on a global CLIP vector that carries no layout information.
+
+\subsection{The 41\% retrieval figure was training-set leakage}
+The s9 evaluation drew its 400 test trials from all trials, about 90\% of which the encoder had trained on.
+We rebuilt s5's exact split and verified it for 16/16 subjects (Table~\ref{tab:retrieval},
+Figure~\ref{fig:retrieval}). On training trials the same encoder scores 44.7\% top-1.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Held-out retrieval (mean of 16 subjects); all above chance, $p \le 8\times10^{-4}$.}
+  \label{tab:retrieval}
+  \begin{tabular}{@{}l c c@{}}
+    \toprule
+    Held-out retrieval & Value & Chance \\
+    \midrule
+    200-way top-1 & 2.7\% & 0.5\% \\
+    200-way top-5 & 10.0\% & 2.5\% \\
+    2-way & 66.6\% & 50\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{f3_retrieval_heldout_vs_train.png}
+  \caption{Retrieval on held-out vs.\ training trials.}
+  \label{fig:retrieval}
+\end{figure}
+
+\subsection{The refinement network's gain is collapse}
+On trials held out from both the encoder and the refiner, the refined cosine to target is 0.673, but a
+constant predictor that outputs the mean embedding for every trial scores 0.714. Refined predictions are
+nearly identical to each other (mean pairwise cosine 0.73, vs.\ 0.02 for the raw encoder), and refinement
+lowers held-out 2-way retrieval from 66.0\% to 60.7\% ($p = 10^{-4}$). The design rule (raw encoder for
+retrieval) stands, but the cosine improvement should not be cited.
+
+\subsection{A reproduced external baseline}
+We vendored the official ATM-S model~\cite{li2024visual}, with three marked shape changes (62 channels,
+126 samples, 512-d output), and trained it with its official recipe on s5's training split
+(Table~\ref{tab:atms}).
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{ARISE s5 vs.\ the reproduced official ATM-S on the same held-out split (mean of 16 subjects).}
+  \label{tab:atms}
+  \begin{tabular}{@{}l c c c@{}}
+    \toprule
+    & ARISE s5 & ATM-S & Chance \\
+    \midrule
+    200-way top-1 & 2.7\% & 1.9\% & 0.5\% \\
+    200-way top-5 & 10.0\% & 7.8\% & 2.5\% \\
+    2-way & 66.6\% & 64.0\% & 50\% \\
+    80-way class top-1 & 6.9\% & 4.9\% & 1.25\% \\
+    Training-trial top-1 & 44.7\% & 92.0\% & 0.5\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+ARISE is on par with ATM-S. Its small lead (2-way $p = 0.004$) is partly explained by checkpoint selection
+on the held-out set. ATM-S's generation stage was not compared, because it requires ViT-H/14 embeddings of
+the stimulus pixels.
+
+\subsection{Block-design check}
+\label{sec:block}
+EEG-ImageNet shows each class as one block of 50 consecutive images; 98\% of consecutive trials share a
+class. A random-trial split therefore places test trials in the same blocks as training trials, so a
+decoder could exploit slow block-specific signals~\cite{li2021perils}. We retrained the encoder under two
+splits of equal test size (5 folds per subject, a fixed 40 epochs, no checkpoint selection):
+\emph{random}, with random trials held out as in s5, and \emph{block}, with 16 whole classes held out,
+which makes the task zero-shot.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Random vs.\ block (zero-shot) splits, 16 subjects $\times$ 5 folds (mean $\pm$ SD).}
+  \label{tab:block}
+  \begin{tabular}{@{}l c c@{}}
+    \toprule
+    & Random split & Block split (zero-shot) \\
+    \midrule
+    2-way, different-class pairs & 64.0\% $\pm$ 3.6 & \textbf{56.7\% $\pm$ 3.6} (16/16 $> 50\%$, $p = 3\times10^{-5}$) \\
+    2-way, same-class pairs & 53.7\% $\pm$ 1.6 & 53.4\% $\pm$ 1.5 (16/16 $> 50\%$, $p = 4\times10^{-4}$) \\
+    Class top-1 & 4.6\% (80-way; chance 1.25\%) & 8.9\% (16-way; chance 6.2\%; 15/16, $p = 5\times10^{-4}$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Between-class 2-way falls by 7.3 points when blocks are held out (lower in 16/16 subjects,
+$p = 4\times10^{-4}$): about half of the margin over chance (14 $\to$ 6.7 points) is block-related or
+class-specific. The two cannot be separated here, because holding out blocks also holds out classes. What
+remains generalises to unseen blocks and unseen classes in every subject. Image-specific decoding within a
+block (same-class pairs) is unchanged by the split (53.7\% vs.\ 53.4\%, $p = 0.12$), so it does not depend
+on shared blocks. Future EEG-ImageNet results will report both splits, and the random-split numbers in this
+chapter should be read as upper bounds on block-free decoding.
+
+\section{Summary: what holds and what doesn't}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Verdict on each claim after re-validation.}
+  \label{tab:verdict}
+  \begin{tabularx}{\textwidth}{@{}l l L@{}}
+    \toprule
+    Claim & Verdict & Evidence \\
+    \midrule
+    Emotion preserved above baseline & \textbf{Not measurable} & $\kappa \approx 0$ everywhere; noise matches 52.5\% \\
+    EEG identifies the viewed image & Holds, weakly & Held-out top-1 2.7\% (not 41\%); 2-way 66.6\% \\
+    Reconstructions reflect the stimulus & Holds, weakly & CLIP 2-way 58.6\%, LPIPS 54\% \\
+    Refinement improves alignment & \textbf{Does not hold} & Below a constant predictor; hurts retrieval \\
+    Competitive with prior work & Holds & On par with reproduced ATM-S \\
+    Decoding survives held-out blocks & Holds, reduced & Block split 56.7\% vs.\ random 64.0\% (16/16 above chance) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Two consequences follow for the dissertation. Affect questions need validated ground truth, which is why
+RQ1--RQ2 are studied on SEED-IV, whose clip labels pass controls (Chapter~\ref{ch:results}). And every new
+result carries a floor and a ceiling.

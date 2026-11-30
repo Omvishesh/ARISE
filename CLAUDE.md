@@ -46,12 +46,13 @@ The stages form a strict dependency chain; each writes an artifact the next stag
 s1  SEED-IV → 3-class (pos/neu/neg) EEG emotion classifier   → checkpoints/eeg_emotion_classifier_62ch.pt
 s2  classifier applied to all EEG-ImageNet trials             → eeg_imagenet_emotions.json   (brain emotion)
 s3  zero-shot CLIP on stimulus images                          → image_stimulus_labels.json   (image emotion)
-s4  compare s2 vs s3 → human physiological baseline            → baseline_alignment_results.json (42.0% acc)
+s4  compare s2 vs s3 → stimulus-agreement baseline (automatic)  → baseline_alignment_results.json (42.0% acc)
                                                                     ← the benchmark every later approach must beat
 s5  per-subject ATM encoder (EEG → CLIP ViT-B/32 space, InfoNCE) → checkpoints/eeg_clip_encoder_sub{0-15}.pt
 s5e Embedding Refinement Net (residual correction on s5 output) → checkpoints/diffusion_prior_sub{0-15}.pt
                                                                     boosts cosine sim (refinement-net, all trials) 0.142→0.673 but HURTS retrieval
-                                                                    (mode collapse) — see "Two encoders" below
+                                                                    (mode collapse; a constant mean-embedding predictor scores 0.714,
+                                                                    Phase 18) — see "Two encoders" below
 s5d ATM + classification aux loss — experimental, NOT used in the active (V2) pipeline
 s6  DiffAug-GAN generator (alternate to SD; less successful)     → checkpoints/diffaug_gan*.pt
 s7* five SD v1.5 generation strategies from the EEG embedding    → generated_images/sd_*/
@@ -72,7 +73,10 @@ the summary docs.
 `s5`'s original encoder and `s5e`'s refined encoder are **not interchangeable** and are used for opposite
 purposes on purpose (confirmed via ablation, see `docs/NEXT_STEPS.md` decision log):
 - **Retrieval (s9)**: use the original `s5` encoder. Refinement collapses embeddings toward a narrow region,
-  destroying the discriminative power retrieval needs (Top-1 41%→19% when refined embeddings are used).
+  destroying the discriminative power retrieval needs. The 41%→19% top-1 was measured on training trials (Phase 16);
+  the held-out re-test (Phase 18, `s18`) confirms it on trials neither s5 nor s5e trained on: 2-way 66.0% → 60.7%
+  (p=1e-4), with refined predictions collapsed (mean pairwise cosine 0.73 vs 0.02). Its 0.673 cosine to target is
+  below a constant mean-embedding predictor (0.714), so don't cite that cosine as an improvement.
 - **Generation/emotion (s7d, s7e, s10)**: use the refined `s5e` embedding. Raw `s5` output is too noisy for
   SD conditioning or prompt class prediction.
 
@@ -90,10 +94,21 @@ all worse, and their scripts were deleted, not just abandoned).
 ### Success criterion
 
 The whole project's claim rests on one comparison: does Phase 7/10's emotion-alignment accuracy (generated
-image emotion vs. original brain emotion) meet or exceed Phase 4's human baseline (42.0%)? Current best:
-V2b at 52.5% (subject 8), 35.9%±7.3% averaged across all 16 subjects (s10). Keep this framing in mind when
-adding new generation approaches or evaluations — the relevant comparison is always against the s4 baseline,
-not absolute accuracy.
+image emotion vs. original brain emotion) meet or exceed Phase 4's stimulus-agreement baseline (42.0% —
+an automatic, CLIP-based agreement measure, NOT a human-subject study; see `docs/s4_calculate_baseline.md`)?
+
+**Current honest status (`docs/CHECKLIST_V2.md` Phases 11, 13, 13b):** the emotion-agreement metric has no
+measurable signal. The 42.0% baseline is exactly chance agreement given the two label distributions
+(Cohen's κ=0.0004 over 55,925 trials). V2b cross-subject 35.2% is also chance for its own distributions
+(κ=−0.004); its being "below 42%" is a label-distribution artifact (generated images are almost never labeled
+Negative). At Subject 8, pure random-noise conditioning scores 52.5% — the paper's headline number — and even
+generating from the true stimulus embedding is at chance (κ=−0.06). So raw emotion accuracy cannot support
+any claim, for or against emotion preservation. When adding or reporting emotion evaluations, always report
+chance-expected accuracy and κ alongside accuracy (see `s13b_chance_corrected_agreement.py`), and include a
+random-noise control; a number that noise can match is not evidence.
+Phase 13c (`s13c_label_source_diagnostic.py`) localized the failure to *both* labelers: s2 brain labels have
+zero inter-subject reliability on EEG-ImageNet (they track subject/session drift, not the image), and s3 CLIP
+labels don't correlate with human valence norms. Don't treat either as emotion ground truth on EEG-ImageNet.
 
 ## Docs map
 

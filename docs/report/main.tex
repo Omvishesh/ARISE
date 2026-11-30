@@ -1,0 +1,167 @@
+% =====================================================================
+% Mid-Dissertation Report -- Affective and Spatio-Temporal Reconstruction of Images from Scalp EEG
+% Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+%         (or latexmk -pdf main; or upload the whole docs/report/ folder to Overleaf)
+% Placeholders: search for \todo{ ... } (rendered in red).
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[a4paper,left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\pending}[1]{\textcolor{orange!80!black}{[PENDING: #1]}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Title page
+\begin{titlepage}
+  \centering
+  {\large A Mid-Term Report for Dissertation I\par}
+  \vspace{0.4cm}
+  {\large On\par}
+  \vspace{0.6cm}
+  {\LARGE\bfseries\color{blue!50!black} AFFECTIVE AND SPATIO-TEMPORAL\\[4pt] RECONSTRUCTION OF IMAGES FROM SCALP EEG\par}
+  \vspace{0.8cm}
+  {\color{red!70!black}\large INTEGRATED B.TECH AND M.TECH IN COMPUTER SCIENCE AND ENGINEERING
+   WITH SPECIALIZATION IN MACHINE LEARNING AND DATA SCIENCE\par}
+  \vspace{0.8cm}
+  {\itshape Submitted By\par}
+  {\bfseries Name: Om Vishesh\\ Reg No: 22190503038\\ Batch: 2022--27\par}
+  \vspace{0.6cm}
+  {\color{red!70!black} Under the Guidance of\par}
+  {\bfseries Dr. Kanojia Sindhuben Babulal, Asst.\ Professor\par}
+  \vspace{0.8cm}
+  \IfFileExists{figures/cuj_logo.png}{\includegraphics[width=3.5cm]{cuj_logo.png}\par}{}
+  \vfill
+  {\large\color{blue!50!black} Department of Computer Science and Engineering\par}
+  {\LARGE\color{blue!50!black} CENTRAL UNIVERSITY OF JHARKHAND\par}
+  {\small (A Central University established by an Act of Parliament of India in 2009)\par}
+  \vspace{0.4cm}
+  {\large \todo{Month} 2026\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+
+% ---------------------------------------------------------------- Certificate
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+This is to certify that the report entitled \textbf{``Affective and Spatio-Temporal Reconstruction of
+Images from Scalp EEG''}, submitted by \textbf{Om Vishesh} (Reg.\ No.\ 22190503038) as the mid-term
+report of Dissertation I in the Integrated B.Tech--M.Tech programme in Computer Science and Engineering
+(Machine Learning and Data Science), Central University of Jharkhand, is a record of work carried out
+under my supervision.
+
+\vspace{2.5cm}
+\noindent Dr.\ Kanojia Sindhuben Babulal\hfill Date: \todo{date}\\
+Assistant Professor, Department of CSE\\
+Central University of Jharkhand
+
+% ---------------------------------------------------------------- Declaration
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+I declare that this report is my own work, that all sources used have been acknowledged, and that it has
+not been submitted elsewhere for the award of any degree or diploma.
+
+\vspace{2.5cm}
+\noindent Om Vishesh\hfill Date: \todo{date}\\
+Reg.\ No.\ 22190503038
+
+% ---------------------------------------------------------------- Acknowledgements
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+\todo{Thank your guide, the department, IIT Gandhinagar (Engineering Project-II), the providers of the
+SEED-IV (BCMI Lab, SJTU) and EEG-ImageNet datasets, family and peers.}
+
+% ---------------------------------------------------------------- Abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Electroencephalography (EEG) records brain activity non-invasively and with millisecond resolution.
+Recent systems can therefore decode the semantic content of a viewed image from EEG and render it with a
+diffusion model. These systems treat each EEG recording as a single static vector, and they do not ask
+whether the viewer's emotional state is carried into the reconstruction. ARISE, developed in Engineering
+Project-II, combined an EEG-to-CLIP encoder and IP-Adapter generation with an emotion-agreement
+evaluation. This dissertation extends ARISE in time and space. It asks when an emotional state changes
+(RQ1), how long emotional states persist and overlap (RQ2), which EEG signals relate to which image
+regions (RQ3), and which EEG time segments relate to which regions (RQ4).
+
+The first half of the work re-validated ARISE with chance-corrected metrics, noise floors, true-image
+ceilings and held-out evaluation. Content decoding is real but weak: held-out 200-way retrieval is 2.7\%
+top-1 (chance 0.5\%) and 66.6\% 2-way, reconstructions reach 58.6\% CLIP 2-way identification (ceiling
+98\%), and the encoder is on par with a reproduced external baseline (ATM-S). Three earlier claims do not
+hold: the emotion-agreement metric is at chance ($\kappa \approx 0$) and random noise reproduces its 52.5\%
+headline; the 41\% retrieval figure came from training-trial leakage; and the refinement network's cosine
+gain reflects collapse toward the mean embedding.
+
+On the new questions, a causal temporal Transformer beats same-context smoothing for emotion decoding on
+SEED-IV (61.2\% vs.\ 57.5\% window accuracy, $p = 0.005$, five seeds), and its change signal $\Delta E(t)$
+detects known emotion changes beyond control models (AUC 0.63), though only after 20--30\,s. RQ2 cannot be
+answered from clip-level labels. Occlusion shows that the image encoder relies on occipital and parietal
+channels at 96--384\,ms after onset, peaking at 144--192\,ms, which matches the visual evoked response. The
+remaining work adds validated affect ground truth, continuous-rating data, an object-location test, and
+integration with the reconstruction pipeline.
+
+\vspace{0.4cm}
+\noindent\textbf{Keywords:} EEG, brain decoding, image reconstruction, affective computing, temporal
+modelling, attribution, evaluation methodology.
+
+% ---------------------------------------------------------------- Lists
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\begin{tabular}{@{}ll@{}}
+AUC & Area under the ROC curve\\
+ATM & Adaptive Thinking Mapper (EEG encoder of Li et al.~\cite{li2024visual})\\
+CLIP & Contrastive Language--Image Pre-training\\
+DE & Differential entropy\\
+EEG & Electroencephalography\\
+FID & Fr\'echet Inception Distance\\
+ISC & Inter-subject correlation\\
+$\kappa$ & Cohen's kappa (chance-corrected agreement)\\
+LOSO & Leave-one-subject-out\\
+LPIPS & Learned Perceptual Image Patch Similarity\\
+RQ & Research question\\
+SD & Stable Diffusion\\
+\end{tabular}
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+\include{chapters/ch1_introduction}
+\include{chapters/ch2_literature}
+\include{chapters/ch3_arise_revalidation}
+\include{chapters/ch4_problem}
+\include{chapters/ch5_methodology}
+\include{chapters/ch6_setup}
+\include{chapters/ch7_results}
+\include{chapters/ch8_workplan}
+\include{chapters/ch9_conclusion}
+
+\bibliographystyle{IEEEtranN}
+\bibliography{references}
+
+\appendix
+\include{chapters/appendices}
+
+\end{document}

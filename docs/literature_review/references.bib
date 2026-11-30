@@ -1,0 +1,314 @@
+% ARISE literature review -- bibliography
+% Entries checked against each paper's own page (Nov 2026).
+% Fields marked "TODO" could not be confirmed and should be checked before submission.
+
+% ---------------------------------------------------------------- EEG / brain visual decoding
+
+@inproceedings{li2024visual,
+  author    = {Li, Dongyang and Wei, Chen and Li, Shiying and Zou, Jiachen and Liu, Quanying},
+  title     = {Visual Decoding and Reconstruction via {EEG} Embeddings with Guided Diffusion},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {37},
+  year      = {2024},
+  doi       = {10.52202/079017-3266},
+  url       = {https://arxiv.org/abs/2403.07721}
+}
+
+@inproceedings{bai2024dreamdiffusion,
+  author    = {Bai, Yunpeng and Wang, Xintao and Cao, Yan-Pei and Ge, Yixiao and Yuan, Chun and Shan, Ying},
+  title     = {{DreamDiffusion}: High-Quality {EEG}-to-Image Generation with Temporal Masked Signal Modeling and {CLIP} Alignment},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2306.16934}
+}
+
+@inproceedings{song2024nice,
+  author    = {Song, Yonghao and Liu, Bingchuan and Li, Xiang and Shi, Nanlin and Wang, Yijun and Gao, Xiaorong},
+  title     = {Decoding Natural Images from {EEG} for Object Recognition},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2308.13234}
+}
+
+@misc{choi2024braindecoder,
+  author        = {Choi, Minsuk and Ishikawa, Hiroshi},
+  title         = {{BrainDecoder}: Style-Based Visual Decoding of {EEG} Signals},
+  year          = {2024},
+  eprint        = {2409.05279},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2409.05279}
+}
+
+@misc{fei2025perceptogram,
+  author        = {Fei, Teng and Ravishankar, Srinivas and Chen, Zhining and Uppal, Abhinav and Jackson, Ian and de Sa, Virginia R.},
+  title         = {Perceptogram: Reconstructing Visual Percepts and Presumptive Electrode Preference from {EEG}},
+  year          = {2025},
+  eprint        = {2404.01250},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2404.01250}
+}
+
+@misc{xu2025umind,
+  author        = {Xu, Chengjian and Song, Yonghao and Liao, Zelin and Zhang, Haochuan and Wang, Qiong and Zheng, Qingqing},
+  title         = {{UMind}: A Unified Multitask Network for Zero-Shot {M/EEG} Visual Decoding},
+  year          = {2025},
+  eprint        = {2509.14772},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2509.14772}
+}
+
+@inproceedings{scotti2023mindeye,
+  author    = {Scotti, Paul S. and Banerjee, Atmadeep and Goode, Jimmie and others},
+  title     = {Reconstructing the Mind's Eye: {fMRI}-to-Image with Contrastive Learning and Diffusion Priors},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  year      = {2023},
+  url       = {https://arxiv.org/abs/2305.18274}
+}
+
+@inproceedings{takagi2023highres,
+  author    = {Takagi, Yu and Nishimoto, Shinji},
+  title     = {High-Resolution Image Reconstruction with Latent Diffusion Models from Human Brain Activity},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2023},
+  url       = {https://cvpr.thecvf.com/virtual/2023/poster/21159}
+}
+
+% ---------------------------------------------------------------- Datasets and validity
+
+@misc{zhu2024eegimagenet,
+  author        = {Zhu, Shuqi and Ye, Ziyi and Ai, Qingyao and Liu, Yiqun},
+  title         = {{EEG-ImageNet}: An Electroencephalogram Dataset and Benchmarks with Image Visual Stimuli of Multi-Granularity Labels},
+  year          = {2024},
+  eprint        = {2406.07151},
+  archivePrefix = {arXiv},
+  note          = {Version 2 (Dec.\ 2025) retitled ``CrossPT-EEG: A Benchmark for Cross-Participant and Cross-Time Generalization of EEG-based Visual Decoding''},
+  url           = {https://arxiv.org/abs/2406.07151}
+}
+
+@article{li2021perils,
+  author  = {Li, Ren and Johansen, Jared S. and Ahmed, Hamad and Ilyevsky, Thomas V. and Wilbur, Ronnie B. and Bharadwaj, Hari M. and Siskind, Jeffrey Mark},
+  title   = {The Perils and Pitfalls of Block Design for {EEG} Classification Experiments},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {43},
+  number  = {1},
+  pages   = {316--333},
+  year    = {2021},
+  doi     = {10.1109/TPAMI.2020.2973153}
+}
+
+@misc{palazzo2020correct,
+  author        = {Palazzo, Simone and Spampinato, Concetto and others},
+  title         = {Correct Block-Design Experiments Mitigate Temporal Correlation Bias in {EEG} Classification},
+  year          = {2020},
+  eprint        = {2012.03849},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2012.03849}
+}
+
+@article{gifford2022things,
+  author  = {Gifford, Alessandro T. and Dwivedi, Kshitij and Roig, Gemma and Cichy, Radoslaw M.},
+  title   = {A Large and Rich {EEG} Dataset for Modeling Human Visual Object Recognition},
+  journal = {NeuroImage},
+  volume  = {264},
+  pages   = {119754},
+  year    = {2022},
+  doi     = {10.1016/j.neuroimage.2022.119754}
+}
+
+% ---------------------------------------------------------------- EEG emotion recognition
+
+@article{zheng2019emotionmeter,
+  author  = {Zheng, Wei-Long and Liu, Wei and Lu, Yifei and Lu, Bao-Liang and Cichocki, Andrzej},
+  title   = {{EmotionMeter}: A Multimodal Framework for Recognizing Human Emotions},
+  journal = {IEEE Transactions on Cybernetics},
+  volume  = {49},
+  number  = {3},
+  pages   = {1110--1122},
+  year    = {2019},
+  doi     = {10.1109/TCYB.2018.2797176}
+}
+
+@inproceedings{duan2013differential,
+  author    = {Duan, Ruo-Nan and Zhu, Jia-Yi and Lu, Bao-Liang},
+  title     = {Differential Entropy Feature for {EEG}-based Emotion Classification},
+  booktitle = {6th International IEEE/EMBS Conference on Neural Engineering (NER)},
+  pages     = {81--84},
+  year      = {2013},
+  doi       = {10.1109/NER.2013.6695876}
+}
+
+@article{zheng2015investigating,
+  author  = {Zheng, Wei-Long and Lu, Bao-Liang},
+  title   = {Investigating Critical Frequency Bands and Channels for {EEG}-Based Emotion Recognition with Deep Neural Networks},
+  journal = {IEEE Transactions on Autonomous Mental Development},
+  volume  = {7},
+  number  = {3},
+  pages   = {162--175},
+  year    = {2015},
+  doi     = {10.1109/TAMD.2015.2431497}
+}
+
+@article{lan2019domain,
+  author  = {Lan, Zirui and Sourina, Olga and Wang, Lipo and Scherer, Reinhold and M{\"u}ller-Putz, Gernot R.},
+  title   = {Domain Adaptation Techniques for {EEG}-Based Emotion Recognition: A Comparative Study on Two Public Datasets},
+  journal = {IEEE Transactions on Cognitive and Developmental Systems},
+  volume  = {11},
+  number  = {1},
+  pages   = {85--94},
+  year    = {2019},
+  doi     = {10.1109/TCDS.2018.2826840}
+}
+
+@inproceedings{wang2025cbramod,
+  author    = {Wang, Jiquan and Zhao, Sha and Luo, Zhiling and others},
+  title     = {{CBraMod}: A Criss-Cross Brain Foundation Model for {EEG} Decoding},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025},
+  url       = {https://arxiv.org/abs/2412.07236}
+}
+
+@inproceedings{jiang2024labram,
+  author    = {Jiang, Wei-Bang and Zhao, Li-Ming and Lu, Bao-Liang},
+  title     = {Large Brain Model for Learning Generic Representations with Tremendous {EEG} Data in {BCI}},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2405.18765}
+}
+
+@article{hajcak2010erp,
+  author  = {Hajcak, Greg and MacNamara, Annmarie and Olvet, Doreen M.},
+  title   = {Event-Related Potentials, Emotion, and Emotion Regulation: An Integrative Review},
+  journal = {Developmental Neuropsychology},
+  volume  = {35},
+  number  = {2},
+  pages   = {129--155},
+  year    = {2010},
+  doi     = {10.1080/87565640903526504}
+}
+
+% ---------------------------------------------------------------- Affect in images and the brain
+
+@article{kragel2019emotion,
+  author  = {Kragel, Philip A. and Reddan, Marianne C. and LaBar, Kevin S. and Wager, Tor D.},
+  title   = {Emotion Schemas Are Embedded in the Human Visual System},
+  journal = {Science Advances},
+  volume  = {5},
+  number  = {7},
+  pages   = {eaaw4358},
+  year    = {2019},
+  doi     = {10.1126/sciadv.aaw4358}
+}
+
+@misc{mohammed2026emomind,
+  author        = {Mohammed, B. A. and Gu, L. and Fang, R.},
+  title         = {{EmoMind}: Decoding Affective Captions from Human Brain {fMRI}},
+  year          = {2026},
+  eprint        = {2605.16739},
+  archivePrefix = {arXiv},
+  note          = {TODO: author first names},
+  url           = {https://arxiv.org/abs/2605.16739}
+}
+
+@article{kurdi2017oasis,
+  author  = {Kurdi, Benedek and Lozano, Shayn and Banaji, Mahzarin R.},
+  title   = {Introducing the Open Affective Standardized Image Set ({OASIS})},
+  journal = {Behavior Research Methods},
+  volume  = {49},
+  number  = {2},
+  pages   = {457--470},
+  year    = {2017},
+  doi     = {10.3758/s13428-016-0715-3}
+}
+
+@techreport{lang2008iaps,
+  author      = {Lang, Peter J. and Bradley, Margaret M. and Cuthbert, Bruce N.},
+  title       = {International Affective Picture System ({IAPS}): Affective Ratings of Pictures and Instruction Manual},
+  institution = {University of Florida},
+  address     = {Gainesville, FL},
+  number      = {A-8},
+  year        = {2008}
+}
+
+@inproceedings{yang2023emoset,
+  author    = {Yang, Jingyuan and Huang, Qirui and Ding, Tingting and Lischinski, Dani and Cohen-Or, Daniel and Huang, Hui},
+  title     = {{EmoSet}: A Large-scale Visual Emotion Dataset with Rich Attributes},
+  booktitle = {IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages     = {20383--20394},
+  year      = {2023}
+}
+
+@inproceedings{yang2024emogen,
+  author    = {Yang, Jingyuan and Feng, Jiawei and Huang, Hui},
+  title     = {{EmoGen}: Emotional Image Content Generation with Text-to-Image Diffusion Models},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {6358--6368},
+  year      = {2024}
+}
+
+@inproceedings{bondielli2021clip,
+  author    = {Bondielli, Alessandro and Passaro, Lucia C.},
+  title     = {Leveraging {CLIP} for Image Emotion Recognition},
+  booktitle = {Proceedings of the 5th Workshop on Natural Language for Artificial Intelligence (NL4AI 2021)},
+  series    = {CEUR Workshop Proceedings},
+  volume    = {3015},
+  year      = {2021},
+  url       = {https://ceur-ws.org/Vol-3015/paper172.pdf}
+}
+
+@misc{bustos2023clip,
+  author        = {Bustos, Cristina and Civit, Carles and Du, Brian and Sol{\'e}-Ribalta, Albert and Lapedriza, Agata},
+  title         = {On the Use of Vision-Language Models for Visual Sentiment Analysis: A Study on {CLIP}},
+  year          = {2023},
+  eprint        = {2310.12062},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2310.12062}
+}
+
+% ---------------------------------------------------------------- Models and metrics
+
+@inproceedings{radford2021clip,
+  author    = {Radford, Alec and Kim, Jong Wook and Hallacy, Chris and others},
+  title     = {Learning Transferable Visual Models From Natural Language Supervision},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  series    = {PMLR},
+  volume    = {139},
+  pages     = {8748--8763},
+  year      = {2021}
+}
+
+@misc{ye2023ipadapter,
+  author        = {Ye, Hu and Zhang, Jun and Liu, Sibo and Han, Xiao and Yang, Wei},
+  title         = {{IP-Adapter}: Text Compatible Image Prompt Adapter for Text-to-Image Diffusion Models},
+  year          = {2023},
+  eprint        = {2308.06721},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2308.06721}
+}
+
+@inproceedings{zhang2018lpips,
+  author    = {Zhang, Richard and Isola, Phillip and Efros, Alexei A. and Shechtman, Eli and Wang, Oliver},
+  title     = {The Unreasonable Effectiveness of Deep Features as a Perceptual Metric},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {586--595},
+  year      = {2018}
+}
+
+@inproceedings{heusel2017fid,
+  author    = {Heusel, Martin and Ramsauer, Hubert and Unterthiner, Thomas and Nessler, Bernhard and Hochreiter, Sepp},
+  title     = {{GANs} Trained by a Two Time-Scale Update Rule Converge to a Local {Nash} Equilibrium},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  year      = {2017}
+}
+
+@article{feinstein1990kappa,
+  author  = {Feinstein, Alvan R. and Cicchetti, Domenic V.},
+  title   = {High Agreement but Low Kappa: {I}. The Problems of Two Paradoxes},
+  journal = {Journal of Clinical Epidemiology},
+  volume  = {43},
+  number  = {6},
+  pages   = {543--549},
+  year    = {1990},
+  doi     = {10.1016/0895-4356(90)90158-L}
+}

@@ -1,0 +1,16 @@
+\chapter{Conclusion}
+\label{ch:conclusion}
+
+This report set out to extend ARISE from a static EEG-to-image system toward one that reasons over time,
+emotion, EEG channels and image regions. The first half of the work established a sound starting point.
+
+The re-validation showed that ARISE's content decoding is real but weak, and on par with a reproduced
+external baseline, while its emotion metric, retrieval figure and refinement gain do not survive controls.
+On RQ1, learned temporal context improves emotion decoding robustly, and the $\Delta E(t)$ change signal
+detects known emotion changes beyond control models, though slowly. RQ2 cannot be answered from clip-level
+labels, which defines the data the next phase needs. On RQ3/RQ4, the encoder reads occipito-parietal
+activity at visual-response latencies, which is the precondition for region-level attribution.
+
+The second half of the dissertation will add validated affect ground truth, test whether EEG carries object
+location, build the time $\times$ region attribution, and integrate both into reconstruction. Every step
+will be evaluated against chance, a noise floor and a ceiling.

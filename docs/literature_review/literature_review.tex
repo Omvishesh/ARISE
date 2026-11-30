@@ -1,0 +1,377 @@
+% =====================================================================
+% ARISE -- Literature Review (drop-in section)
+% Requires in the preamble:
+%   \usepackage[numbers,sort&compress]{natbib}   % or authoryear
+%   \usepackage{booktabs,tabularx,array}
+%   \usepackage{tikz} \usetikzlibrary{positioning,arrows.meta}
+%   \usepackage{amssymb}                          % for \checkmark
+%   \usepackage{hyperref}
+% Bibliography: references.bib
+% Change \section/\subsection to \chapter/\section if your report uses chapters.
+% =====================================================================
+
+\section{Literature Review}
+\label{sec:litreview}
+
+% ---------------------------------------------------------------------
+\subsection{Scope and method}
+\label{sec:lit-scope}
+
+ARISE sits where three literatures meet: EEG-based visual decoding, EEG-based emotion recognition, and
+affective image analysis. No prior work evaluates all three jointly, but each has a mature body of methods
+and known pitfalls that ARISE must engage with. This review covers fifteen core papers, supported by a
+further sixteen references, chosen to answer one question: \emph{what does existing evidence say about
+whether an EEG-to-image system can preserve the viewer's emotional state?}
+
+The review is organised around the three research questions of ARISE:
+\begin{itemize}
+  \item \textbf{RQ1 (semantic):} Can a per-subject EEG encoder aligned to CLIP space reconstruct the content
+        of the viewed image?
+  \item \textbf{RQ2 (affective):} Does the emotional state decoded from EEG survive into the reconstructed
+        image?
+  \item \textbf{RQ3 (methodological):} How should affective fidelity be measured so that a positive result
+        can be distinguished from chance and from labelling artefacts?
+\end{itemize}
+
+\paragraph{Selection of papers.}
+The starting set was the project's own reference list (ATM, DreamDiffusion, NECOMIMI and a DWT-based
+decoder). Peer review of an earlier version of this work then identified gaps. Reviewers asked for a direct
+comparison with the NeurIPS~2024 guided-diffusion EEG reconstruction framework, and for coverage of
+BrainDecoder, Perceptogram, UMind and EmoMind. They also raised the block-design problem of EEG-ImageNet,
+the absence of EEG emotion-recognition literature, the need for human valence baselines, and the absence of
+standard reconstruction metrics (CLIP similarity, LPIPS, FID). Every one of these points is covered below,
+alongside the foundational papers for each theme. Bibliographic details were checked against each paper's
+own page.
+
+The review is structured into four themes: visual decoding and reconstruction
+(Section~\ref{sec:lit-decoding}), EEG emotion recognition (Section~\ref{sec:lit-emotion}), affect in images
+and in the brain (Section~\ref{sec:lit-affect}), and datasets, confounds and evaluation methodology
+(Section~\ref{sec:lit-eval}). Section~\ref{sec:lit-summary} summarises the core papers and
+Section~\ref{sec:lit-gaps} identifies the research gaps that position ARISE.
+
+% ---------------------------------------------------------------------
+\subsection{Visual decoding and image reconstruction from brain signals}
+\label{sec:lit-decoding}
+
+The dominant recipe since 2023 has three steps: align brain signals to CLIP space~\cite{radford2021clip}
+contrastively, optionally clean the resulting embedding with a learned prior, then condition a pretrained
+diffusion model. ARISE follows this recipe, so its semantic contribution must be measured against the papers
+below rather than claimed as new.
+
+\paragraph{fMRI reconstruction.}
+MindEye~\cite{scotti2023mindeye} and Takagi and Nishimoto~\cite{takagi2023highres} set the template on the
+7T Natural Scenes Dataset. MindEye combines a contrastive retrieval head with a diffusion prior into CLIP
+space, reaching 93.6\% 300-way image retrieval and 94.1\% two-way CLIP identification. Takagi and Nishimoto
+showed that Stable Diffusion can reconstruct $512 \times 512$ images from fMRI using simple linear maps. These
+works define the upper bound that noisy, low-resolution scalp EEG is chasing.
+
+\paragraph{Contrastive EEG--CLIP alignment.}
+NICE~\cite{song2024nice} gave the first strong EEG result on THINGS-EEG: a temporal-spatial convolutional
+encoder trained contrastively against CLIP image features, with self- and graph-attention channel modules.
+It reaches 15.6\% 200-way zero-shot top-1 accuracy within subject and 7.0\% across subjects, without image
+generation.
+
+\paragraph{Guided diffusion from EEG (ATM).}
+Li et al.~\cite{li2024visual} is the closest prior work to ARISE. It introduces the ATM encoder that ARISE
+uses, followed by a two-stage generator: a small diffusion-prior U-Net maps the EEG embedding to a CLIP image
+embedding, and SDXL with IP-Adapter~\cite{ye2023ipadapter} generates the image. On THINGS-EEG it reaches
+28.64\% within-subject and 11.84\% cross-subject 200-way top-1 accuracy, with a CLIP similarity of 0.786 for
+reconstructions of Subject~8. ARISE's Embedding Refinement Network plays the role of this diffusion prior, so
+the two must be compared directly.
+
+\paragraph{Generation on block-design data.}
+DreamDiffusion~\cite{bai2024dreamdiffusion} pre-trains an EEG encoder with temporal masked signal modelling
+on about 120k MOABB samples, then fine-tunes Stable Diffusion with EEG conditioning and CLIP alignment. It
+reports 45.8\% top-1 50-way semantic accuracy for a single subject. BrainDecoder~\cite{choi2024braindecoder}
+uses two LSTM encoders that regress EEG onto CLIP image and CLIP text embeddings, both conditioning SD~1.5
+through decoupled cross-attention; it reports 95.2\% 50-way accuracy and an FID of 69.97. Both papers use the
+Spampinato et al.\ dataset, which was shown to be confounded by its block design~\cite{li2021perils}
+(Section~\ref{sec:lit-eval}), so their accuracies are likely inflated.
+
+\paragraph{Linear and unified baselines.}
+Perceptogram~\cite{fei2025perceptogram} uses a purely linear (ridge) map from whitened EEG to CLIP latents,
+with frozen unCLIP or Versatile Diffusion for generation. It matches or beats ATM (CLIP similarity 0.807
+versus 0.786; SSIM 0.347 versus 0.345), showing that deep encoders add little over a linear baseline on
+THINGS-EEG2. UMind~\cite{xu2025umind} trains one shared M/EEG encoder with image and text projectors, using
+contrastive and MSE losses against CLIP and LLaVA captions, followed by SDXL-Turbo with IP-Adapter. It
+reaches 33.85\% 200-way top-1 retrieval on THINGS-EEG, the highest among the papers reviewed here.
+
+\paragraph{Implications for ARISE.}
+Every strong EEG result above uses THINGS-EEG2, which has a randomised presentation order; the generation
+papers that use block-design data report inflated accuracies. ARISE's held-out top-1 accuracy of 2.7\% on
+EEG-ImageNet is therefore not comparable to 28.64\% on THINGS-EEG2. Running the official ATM implementation
+on THINGS-EEG2 provides the external baseline that reviewers requested, and a linear (Perceptogram-style)
+baseline should be included.
+
+% ---------------------------------------------------------------------
+\subsection{EEG emotion recognition and cross-dataset transfer}
+\label{sec:lit-emotion}
+
+EEG emotion recognition works well within a dataset and fails across datasets without adaptation. This is
+the most important literature finding for ARISE, because its brain-labelling stage applies a SEED-IV
+classifier to EEG-ImageNet without any adaptation.
+
+\paragraph{SEED-IV.}
+Zheng et al.~\cite{zheng2019emotionmeter} recorded 15 subjects over 3 sessions watching 24 film clips with
+62-channel EEG. SEED-IV has four classes (happy, sad, fear, neutral), so ARISE's positive/neutral/negative
+scheme is a re-mapping that must be stated explicitly. The best fused EEG and eye-movement model reaches
+85.11\% on four classes, but accuracy falls to 72.39\% across sessions recorded on different days, even
+within the same paradigm.
+
+\paragraph{Differential entropy features.}
+Duan et al.~\cite{duan2013differential} introduced differential entropy (DE) features, which reached 84.22\%
+against 76.56\% for raw band energy. Zheng and Lu~\cite{zheng2015investigating} built the three-class SEED
+dataset and reached 86.08\% with a deep belief network on DE features, identifying the beta and gamma bands
+as most informative. Both results are subject-dependent and based on film clips. They justify ARISE's choice
+of DE features, but say nothing about transfer to passive image viewing.
+
+\paragraph{Cross-dataset transfer.}
+Lan et al.~\cite{lan2019domain} is the key citation for this concern. Training on DEAP and testing on SEED,
+or the reverse, with no adaptation gives 32.15--34.71\% on three classes, which the authors state is not
+significantly different from random guessing. Domain adaptation (TCA, MIDA) recovers 7--13 percentage points
+but remains below within-dataset accuracy. ARISE's own diagnostic finding, that its brain labels have zero
+inter-subject reliability on EEG-ImageNet ($\kappa \approx 0$), is exactly what this paper predicts.
+
+\paragraph{EEG foundation models.}
+CBraMod~\cite{wang2025cbramod} and LaBraM~\cite{jiang2024labram} pre-train on thousands of hours of EEG before
+fine-tuning. Even so, cross-subject emotion accuracy on five-class SEED-V is only about 41\%
+($\kappa \approx 0.26$) for both models. CBraMod reaches 55.1\% balanced accuracy on nine-class FACED. These
+results set a realistic ceiling for ARISE's own CBraMod classifier experiment.
+
+\paragraph{Emotion in EEG during static image viewing.}
+Hajcak et al.~\cite{hajcak2010erp} review evidence that static affective pictures reliably modulate EEG,
+mainly through the P300 and the late positive potential (LPP). This is the strongest support for the claim
+that image viewing evokes measurable emotion in EEG. The caveat is that the evidence comes from trial-averaged
+event-related potentials to high-arousal pictures, not from the sustained spectral patterns that a
+film-clip classifier learns.
+
+\paragraph{Implications for ARISE.}
+The literature supports the claim that pictures can evoke EEG-measurable affect, but contradicts the
+assumption that a film-trained classifier transfers zero-shot to image viewing. ARISE should either adapt the
+classifier with a small in-domain labelled set, or treat the transferred labels as an invalid proxy and
+report the negative result as a contribution.
+
+% ---------------------------------------------------------------------
+\subsection{Affect in images and in the brain}
+\label{sec:lit-affect}
+
+Affective content in images is measurable, both in human ratings and in visual cortex, but CLIP zero-shot
+classification is a weak labeller of it and poorly aligned with human judgements. This theme addresses two
+reviewer concerns: that ImageNet images carry little emotion, and that CLIP is a weak proxy for human affect.
+
+\paragraph{Affect in visual cortex.}
+Kragel et al.~\cite{kragel2019emotion} fine-tuned a CNN (EmoNet) on frames from 2,185 emotional videos to
+classify 20 emotion categories (top-1 23.09\% against 5\% chance), and it predicts IAPS valence at
+$r = 0.88$. EmoNet's outputs are encoded in occipital fMRI activity while 18 subjects view 112 static
+images. This is the strongest evidence that visual cortex carries affective information for static images;
+however, the images were high-arousal IAPS/GAPED pictures and the signal was fMRI, not scalp EEG.
+
+\paragraph{Affective brain decoding.}
+EmoMind~\cite{mohammed2026emomind} decodes a continuous 34-dimensional emotion vector from fMRI using ridge
+regression and uses it to rewrite a brain-decoded caption, reaching a group-level RSA of $\rho = 0.635$
+against 0.435 for a GPT-4 baseline. It shows that affective brain decoding already exists, so ARISE cannot
+claim to be the first to combine emotion and brain decoding; its distinct angle is scalp EEG combined with
+image generation. EmoMind also suggests replacing three discrete classes with continuous valence and arousal.
+
+\paragraph{Human affective norms.}
+OASIS~\cite{kurdi2017oasis} provides 900 openly licensed images with valence and arousal norms from 822
+raters. It is the human ground truth against which ARISE's diagnostic compared CLIP labels. Unlike
+IAPS~\cite{lang2008iaps}, OASIS images may be reproduced in publications.
+
+\paragraph{Supervised image-emotion data.}
+EmoSet~\cite{yang2023emoset} contains 3.3M images, 118K of them human-annotated with eight emotion categories
+and six visual attributes (brightness, colourfulness, scene, object, facial expression, action). It is the
+natural training set for a supervised image-emotion classifier to replace CLIP zero-shot labelling.
+
+\paragraph{CLIP as an emotion labeller.}
+Bondielli and Passaro~\cite{bondielli2021clip} and Bustos et al.~\cite{bustos2023clip} found that CLIP
+zero-shot reaches 0.49 accuracy on eight-class FI and 38.96\% on six-class WEBEmo, against 72--85\% on binary
+sentiment tasks. On 25-class WEBEmo it falls below the majority-class baseline, while fine-tuning improves
+results sharply. This supports the reviewers' critique and explains ARISE's finding that CLIP labels do not
+track OASIS valence.
+
+\paragraph{Emotional image generation.}
+EmoGen~\cite{yang2024emogen} conditions Stable Diffusion on an emotion space mapped into CLIP space. It is the
+evaluation template that ARISE lacks: it reports FID (41.60), LPIPS (0.717) and emotion accuracy (76.25\%)
+together, alongside a user study.
+
+\paragraph{Implications for ARISE.}
+Ordinary ImageNet objects are mostly low-arousal, so the affective signal to be preserved is weak by design.
+A defensible design needs either affect-rich stimuli or continuous valence/arousal targets, together with a
+supervised (EmoSet-trained) or human-rated image labeller.
+
+% ---------------------------------------------------------------------
+\subsection{Datasets, confounds and evaluation methodology}
+\label{sec:lit-eval}
+
+EEG-ImageNet uses a block design, and the literature shows that block designs inflate decoding accuracy
+through temporal drift rather than image content. This is the most serious dataset-level threat to ARISE.
+
+\paragraph{The block-design critique.}
+Li et al.~\cite{li2021perils} re-analysed the Spampinato et al.\ dataset that underlies DreamDiffusion and
+BrainDecoder. When all images of a class are shown in one block, test trials share temporal context with
+training trials, and classifiers learn slow EEG drift rather than the stimulus. The reported results fail
+under a randomised (rapid-event) design, and a random codebook performs as well as the EEG-derived one; the
+authors state that this invalidates downstream work on that data. Palazzo et al.~\cite{palazzo2020correct}
+replied that a correctly run block design, with breaks and shorter sessions, mitigates the bias. The debate
+itself shows that experimental design choices, not models, can decide the result.
+
+\paragraph{EEG-ImageNet.}
+ARISE's dataset~\cite{zhu2024eegimagenet} contains 16 subjects, 4,000 ImageNet-21k images in 80 classes, and
+62 channels at 1000\,Hz. Each class's 50 images are shown back-to-back in RSVP at 500\,ms each, a block design
+that the authors acknowledge may let models learn ``temporal continuity''. The best 80-class accuracy is
+40.5\%. The second version of the paper (December 2025, retitled CrossPT-EEG) adds a randomised second
+session recorded at least seven days later. Two-way identification falls from about 0.95 within session to
+0.57--0.62 across time and 0.53--0.57 across participants, against a chance level of 0.5. This matches
+ARISE's finding that its brain labels track session drift rather than image content.
+
+\paragraph{THINGS-EEG2.}
+Gifford et al.~\cite{gifford2022things} recorded 10 subjects with 64 channels and 82,160 trials each, with
+images shown for 100\,ms in randomised order. Its test set (200 concepts, 80 repetitions each) is the
+standard 200-way zero-shot benchmark used by NICE, ATM, Perceptogram and UMind. Adding a THINGS-EEG2
+experiment is the cleanest answer to the block-design critique.
+
+\paragraph{Chance-corrected agreement.}
+Feinstein and Cicchetti~\cite{feinstein1990kappa} showed that when label marginals are imbalanced, raw
+agreement can be high while chance-corrected agreement (Cohen's $\kappa$) is close to zero. This is the formal
+basis for ARISE's finding that its 42.0\% stimulus-agreement baseline is exactly chance ($\kappa = 0.0004$).
+Every emotion result should therefore be reported with its chance-expected accuracy and $\kappa$.
+
+\paragraph{Standard reconstruction metrics.}
+Reconstruction papers report pixel correlation, SSIM, AlexNet and CLIP two-way identification
+(MindEye, ATM, Perceptogram), while EmoGen reports FID~\cite{heusel2017fid} and
+LPIPS~\cite{zhang2018lpips}. Reporting the same metric set makes ARISE's semantic fidelity directly
+comparable with prior work.
+
+\paragraph{Implications for ARISE.}
+Two controls are now standard in the field: a randomised-design dataset (or a cross-session test), and
+chance-corrected statistics with a noise baseline. ARISE already has the second through its chance-corrected
+agreement analysis and random-noise control; the first remains the main open item.
+
+% ---------------------------------------------------------------------
+\subsection{Summary of core papers}
+\label{sec:lit-summary}
+
+Table~\ref{tab:lit-summary} summarises the fifteen core papers. Seven were named or directly prompted by the
+peer reviewers (marked \checkmark); the remainder are the foundations on which each reviewer criticism
+rests. Numbers come from each paper's own reporting and are not comparable across datasets: THINGS-EEG uses
+200-way zero-shot tests, whereas the Spampinato data uses 40- or 50-way within-block tests.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Core papers reviewed, their key quantitative result, and their role for ARISE.
+           \checkmark\ = named or prompted by peer reviewers.}
+  \label{tab:lit-summary}
+  \begin{tabularx}{\textwidth}{@{}r >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{2.0cm}
+                                >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
+    \toprule
+    \# & Paper & Data & Key result & Role for ARISE & Rev. \\
+    \midrule
+    1  & ATM, Li et al.~\cite{li2024visual} (NeurIPS 2024) & THINGS-EEG & 28.64\% 200-way top-1; CLIP sim.\ 0.786 & Closest prior work; must-compare baseline & \checkmark \\
+    2  & DreamDiffusion~\cite{bai2024dreamdiffusion} (ECCV 2024) & Spampinato (block) & 45.8\% 50-way, one subject & Generation baseline; block-design caveat & \checkmark \\
+    3  & NICE~\cite{song2024nice} (ICLR 2024) & THINGS-EEG & 15.6\% 200-way top-1 & Contrastive EEG--CLIP foundation & \\
+    4  & BrainDecoder~\cite{choi2024braindecoder} (arXiv 2024) & Spampinato (block) & 95.2\% 50-way; FID 69.97 & Dual image/text conditioning & \checkmark \\
+    5  & Perceptogram~\cite{fei2025perceptogram} (arXiv 2025) & THINGS-EEG2 & CLIP sim.\ 0.807 with a linear map & Linear baseline to include & \checkmark \\
+    6  & UMind~\cite{xu2025umind} (arXiv 2025) & THINGS-EEG/MEG & 33.85\% 200-way top-1 & Current EEG state of the art & \checkmark \\
+    7  & MindEye~\cite{scotti2023mindeye} (NeurIPS 2023) & NSD fMRI & 93.6\% 300-way retrieval & Diffusion-prior template; upper bound & \\
+    8  & SEED-IV~\cite{zheng2019emotionmeter} (IEEE TCyb 2019) & SEED-IV & 85.11\% 4-class; 72.39\% cross-session & Source of ARISE's emotion classifier & \\
+    9  & Lan et al.~\cite{lan2019domain} (IEEE TCDS 2019) & DEAP $\leftrightarrow$ SEED & 32--35\% cross-dataset (chance) & Explains failure of transferred labels & \\
+    10 & CBraMod~\cite{wang2025cbramod} (ICLR 2025) & SEED-V, FACED & ${\sim}$41\% 5-class SEED-V & Realistic ceiling for EEG emotion & \\
+    11 & Kragel et al.~\cite{kragel2019emotion} (Sci.\ Adv.\ 2019) & fMRI, IAPS & Valence $r = 0.88$; 20-category decoding & Static images carry affect in cortex & \\
+    12 & EmoMind~\cite{mohammed2026emomind} (arXiv 2026) & fMRI, video & RSA $\rho$ 0.635 vs.\ 0.435 & Affective brain decoding exists; novelty framing & \checkmark \\
+    13 & EmoGen~\cite{yang2024emogen} (CVPR 2024) & EmoSet & FID 41.60; emotion acc.\ 76.25\% & Template for affective generation evaluation & \\
+    14 & EEG-ImageNet~\cite{zhu2024eegimagenet} (arXiv 2024/25) & EEG-ImageNet & 40.5\% 80-class; ${\sim}$0.55 2-way cross-time & ARISE's dataset; block confound acknowledged & \checkmark \\
+    15 & Li et al.~\cite{li2021perils} (IEEE TPAMI 2021) & Spampinato & Results fail under randomised design & Core threat to validity & \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Research gaps and positioning of ARISE}
+\label{sec:lit-gaps}
+
+ARISE's defensible contribution is the joint, chance-controlled evaluation of affective fidelity in
+EEG-to-image reconstruction, not the reconstruction pipeline itself. Each parent literature solves its own
+problem but carries a pitfall that ARISE inherits (Figure~\ref{fig:lit-positioning}).
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      font=\small,
+      lit/.style={draw, rounded corners=3pt, align=left, text width=4.1cm, inner sep=6pt, minimum height=3.2cm},
+      arise/.style={draw, very thick, rounded corners=3pt, fill=blue!8, align=center, text width=13.8cm, inner sep=8pt},
+      arr/.style={-{Stealth[length=2.5mm]}, thick}
+    ]
+    \node[lit] (dec) {\textbf{Visual decoding}\\[2pt]
+      EEG $\rightarrow$ CLIP $\rightarrow$ diffusion\\
+      {\footnotesize ATM, NICE, UMind, MindEye}\\[4pt]
+      \textcolor{red!70!black}{\textbf{Pitfall:}} block design inflates decoding accuracy};
+    \node[lit, right=0.45cm of dec] (emo) {\textbf{EEG emotion recognition}\\[2pt]
+      ${\sim}$85\% within one dataset\\
+      {\footnotesize SEED-IV, DE features, CBraMod}\\[4pt]
+      \textcolor{red!70!black}{\textbf{Pitfall:}} cross-dataset transfer falls to chance};
+    \node[lit, right=0.45cm of emo] (aff) {\textbf{Affective images}\\[2pt]
+      Affect visible in visual cortex\\
+      {\footnotesize Kragel, OASIS, EmoGen}\\[4pt]
+      \textcolor{red!70!black}{\textbf{Pitfall:}} CLIP zero-shot is a weak affect labeller};
+    \node[arise, below=1.0cm of emo] (ar) {\textbf{ARISE: does the viewer's emotion survive into the reconstructed image?}\\[2pt]
+      Gap: no prior work tests all three jointly on scalp EEG with chance-corrected controls};
+    \draw[arr] (dec.south) -- (dec.south |- ar.north);
+    \draw[arr] (emo.south) -- (ar.north);
+    \draw[arr] (aff.south) -- (aff.south |- ar.north);
+  \end{tikzpicture}%
+  }
+  \caption{Positioning of ARISE. Each parent literature contributes an established method and a known
+           pitfall; ARISE inherits all three.}
+  \label{fig:lit-positioning}
+\end{figure}
+
+Each pitfall maps onto a failure that ARISE has measured: block-design drift (held-out top-1 retrieval of
+2.7\%), unadapted emotion transfer (brain labels at $\kappa \approx 0$), and CLIP labels that do not track
+OASIS valence norms. The literature leaves four gaps open:
+
+\begin{enumerate}
+  \item \textbf{No EEG study evaluates affect in reconstructed images.} fMRI work~\cite{kragel2019emotion,
+        mohammed2026emomind} decodes affect but does not generate images, while EEG reconstruction
+        work~\cite{li2024visual,xu2025umind} measures only semantic fidelity. ARISE's novelty claim should
+        be narrowed to this joint evaluation.
+  \item \textbf{No validated affect labels for passive-viewing EEG.} Emotion classifiers are trained on film
+        clips and fail across datasets~\cite{lan2019domain}. A small in-domain labelled set, or a dataset
+        with affect-rich stimuli, is required.
+  \item \textbf{No agreed affective-fidelity metric.} EmoGen~\cite{yang2024emogen} pairs automatic emotion
+        accuracy with FID, LPIPS and a user study, but nothing comparable exists for brain decoding.
+        ARISE's chance-corrected protocol ($\kappa$ with a random-noise control) is a candidate
+        contribution in its own right.
+  \item \textbf{Negative results are under-reported.} The block-design debate~\cite{li2021perils,
+        palazzo2020correct,zhu2024eegimagenet} shows that careful null results change the field. A rigorous
+        finding of no measurable emotion signal on EEG-ImageNet is publishable if framed in this way.
+\end{enumerate}
+
+Table~\ref{tab:lit-reviewer-map} maps each reviewer request to the literature that answers it and the
+corresponding action for ARISE.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Reviewer requests, the literature that addresses them, and the resulting action for ARISE.}
+  \label{tab:lit-reviewer-map}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.0cm}
+                                >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Reviewer request & Literature & Action for ARISE \\
+    \midrule
+    Compare with NeurIPS 2024 guided diffusion & \cite{li2024visual} & Run official ATM code on the same split \\
+    Cite BrainDecoder, Perceptogram, UMind, EmoMind & \cite{choi2024braindecoder,fei2025perceptogram,xu2025umind,mohammed2026emomind} & Add to related work; add a linear baseline \\
+    ImageNet images carry little emotion & \cite{kragel2019emotion,hajcak2010erp} & Use affect-rich stimuli or continuous valence \\
+    Block-design drawback of EEG-ImageNet & \cite{li2021perils,zhu2024eegimagenet} & Add THINGS-EEG2 or a cross-session test \\
+    SEED-IV transfer not validated & \cite{lan2019domain,wang2025cbramod} & Report as a negative finding or adapt in-domain \\
+    CLIP is a weak affect proxy & \cite{bustos2023clip,kurdi2017oasis,yang2023emoset} & Supervised labeller plus human valence ratings \\
+    Add CLIP similarity, LPIPS, FID & \cite{scotti2023mindeye,yang2024emogen,zhang2018lpips,heusel2017fid} & Report the full metric set \\
+    Controls (random and class-mean embeddings) & \cite{feinstein1990kappa} & Report $\kappa$ and a noise control in every table \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

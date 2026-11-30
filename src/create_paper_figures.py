@@ -232,7 +232,7 @@ colors = ['#B0B0B0', '#B0B0B0', '#B0B0B0', '#5B9BD5', '#E8965D']
 ax = axes[0]
 emo_vals = [emo_results["approaches"][a]["gen_vs_brain_accuracy"] * 100 for a in approaches]
 bars = ax.bar(range(len(approaches)), emo_vals, color=colors, edgecolor='white', linewidth=0.5)
-ax.axhline(y=42.0, color='green', linestyle='--', alpha=0.7, linewidth=1.5, label='Human Baseline (42%)')
+ax.axhline(y=42.0, color='green', linestyle='--', alpha=0.7, linewidth=1.5, label='Stimulus-Agreement Baseline (42%)')
 ax.axhline(y=33.3, color='gray', linestyle=':', alpha=0.5, linewidth=1, label='Chance (33.3%)')
 ax.set_ylabel('Accuracy (%)')
 ax.set_title('Emotion Alignment')
@@ -252,7 +252,7 @@ for bar, val in zip(bars, emo_vals):
 ax = axes[1]
 f1_vals = [emo_results["approaches"][a]["gen_vs_brain_macro_f1"] for a in approaches]
 bars = ax.bar(range(len(approaches)), f1_vals, color=colors, edgecolor='white', linewidth=0.5)
-ax.axhline(y=0.273, color='green', linestyle='--', alpha=0.7, linewidth=1.5, label='Human Baseline (0.273)')
+ax.axhline(y=0.273, color='green', linestyle='--', alpha=0.7, linewidth=1.5, label='Stimulus-Agreement Baseline (0.273)')
 ax.set_ylabel('Macro F1')
 ax.set_title('Emotion Macro F1')
 ax.set_xticks(range(len(approaches)))

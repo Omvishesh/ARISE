@@ -1,0 +1,39 @@
+\chapter{Master Experiment Table}
+\label{app:master}
+\todo{Paste the B, A, T and S/ST tables from docs/MASTER\_EXPERIMENT\_TABLE.md (one table per group,
+landscape if needed).}
+
+\chapter{Scripts and Hyperparameters}
+\label{app:scripts}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Experiment scripts used in this report.}
+  \label{tab:scripts}
+  \begin{tabularx}{\textwidth}{@{}l L@{}}
+    \toprule
+    Script & Purpose \\
+    \midrule
+    s13b, s13c & Chance-corrected agreement; label-source diagnostics \\
+    s14, s17 & CLIP fidelity with controls; LPIPS, PixCorr, FID \\
+    s15, s20 & RQ1 temporal models; 5 seeds and the $\Delta E$ splice test \\
+    s16 & Held-out retrieval and the reproduced ATM-S baseline \\
+    s18 & Refinement network on held-out trials \\
+    s21 & RQ2 persistence and overlap \\
+    s22 & RQ3 channel occlusion and patch maps \\
+    s23 & RQ4 time-bin occlusion \\
+    s24 & Block-design check \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\chapter{EEG Channels}
+\label{app:channels}
+The 62 channels follow the SEED-IV order: FP1, FPZ, FP2, AF3, AF4, F7, F5, F3, F1, FZ, F2, F4, F6, F8,
+FT7, FC5, FC3, FC1, FCZ, FC2, FC4, FC6, FT8, T7, C5, C3, C1, CZ, C2, C4, C6, T8, TP7, CP5, CP3, CP1, CPZ,
+CP2, CP4, CP6, TP8, P7, P5, P3, P1, PZ, P2, P4, P6, P8, PO7, PO5, PO3, POZ, PO4, PO6, PO8, CB1, O1, OZ, O2,
+CB2. The order was verified from the data (distance vs.\ correlation $r = -0.90$; nearest-neighbour test
+98\%).
+
+\todo{Add the channel-group membership table (from src/s22\_rq3\_patch\_attribution.py) and per-subject
+result tables.}
